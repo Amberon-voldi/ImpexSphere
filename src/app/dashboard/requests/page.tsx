@@ -30,6 +30,7 @@ export default async function RequestsPage() {
               {rows.map((q) => (
                 <tr key={q.id}>
                   <td>
+                    {q.service === "sample" && <span className="badge badge-trusted" style={{ marginRight: 6 }}>Sample</span>}
                     <Link href={`/dashboard/listings/${q.listing.id}`} className="link">{q.listing.title}</Link>
                     <div className="muted mono" style={{ fontSize: "0.78rem" }}>{inr(q.listing.price)}/kg listed</div>
                   </td>

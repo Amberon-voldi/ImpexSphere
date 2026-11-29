@@ -316,6 +316,7 @@ export async function ensureEnquiryThread(enquiryId: string) {
       country: enquiries.country,
       incoterm: enquiries.incoterm,
       message: enquiries.message,
+      service: enquiries.service,
       createdAt: enquiries.createdAt,
       title: listings.title,
       supplierId: listings.supplierId,
@@ -327,7 +328,14 @@ export async function ensureEnquiryThread(enquiryId: string) {
   if (!e) return null;
   const [t] = await db
     .insert(threads)
-    .values({ enquiryId, buyerUserId: e.userId, supplierId: e.supplierId, subject: `Quote: ${e.title}`, lastMessageAt: e.createdAt, createdAt: e.createdAt })
+    .values({
+      enquiryId,
+      buyerUserId: e.userId,
+      supplierId: e.supplierId,
+      subject: `${e.service === "sample" ? "Sample" : "Quote"}: ${e.title}`,
+      lastMessageAt: e.createdAt,
+      createdAt: e.createdAt,
+    })
     .onConflictDoNothing({ target: threads.enquiryId })
     .returning({ id: threads.id });
   if (!t) {
@@ -335,7 +343,7 @@ export async function ensureEnquiryThread(enquiryId: string) {
     return again?.id ?? null;
   }
   const lines = [
-    `Quote requested for ${e.title}.`,
+    e.service === "sample" ? `Sample requested for ${e.title}.` : `Quote requested for ${e.title}.`,
     e.quantity && `Quantity: ${e.quantity}`,
     e.country && `Destination: ${e.country}`,
     e.incoterm && `Incoterm: ${e.incoterm}`,

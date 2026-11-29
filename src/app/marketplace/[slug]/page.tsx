@@ -12,6 +12,8 @@ import { cache } from "react";
 import { after } from "next/server";
 import { countView, getListing as load } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/auth";
+import { alertFor } from "@/lib/alerts";
+import { PriceAlert, RecentlyViewed, RecordView } from "@/components/ListingExtras";
 
 // One load (and one view count) per request, shared by the metadata and the page.
 const getListing = cache(load);
@@ -27,6 +29,28 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
   const l = await getListing((await params).slug);
   if (!l) notFound();
   after(() => countView(l.id).catch(() => {}));
+  const user = await getCurrentUser();
+  const alert = user ? await alertFor(user.id, l.id).catch(() => null) : null;
+  const site = process.env.SITE_URL ?? "https://impexsphere.com";
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: l.title,
+    description: l.summary,
+    category: l.category.name,
+    image: `${site}/marketplace/${l.slug}/opengraph-image`,
+    brand: { "@type": "Organization", name: l.supplier.name },
+    countryOfOrigin: "IN",
+    offers: {
+      "@type": "Offer",
+      price: l.price.toFixed(2),
+      priceCurrency: "INR",
+      unitText: "kg",
+      availability: l.status === "active" && l.stockKg > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      url: `${site}/marketplace/${l.slug}`,
+      seller: { "@type": "Organization", name: l.supplier.name },
+    },
+  };
   const s = l.supplierFull;
   const item = {
     id: l.id, slug: l.slug, title: l.title, form: l.form, origin: l.origin, grade: l.grade, price: l.price,
@@ -38,6 +62,10 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <RecordView
+        item={{ slug: l.slug, title: l.title, price: l.price, origin: l.origin, hue: l.category.hue, shape: l.category.shape, category: l.category.name }}
+      />
       <section className="page-hero" style={{ paddingTop: 30 }}>
         <div className="container">
           <nav className="breadcrumbs" aria-label="Breadcrumb">
@@ -152,11 +180,26 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
               </Reveal>
             </div>
 
-            <QuotePanel item={item} signedIn={!!(await getCurrentUser())} />
+            <QuotePanel
+              item={item}
+              signedIn={!!user}
+              alertSlot={
+                <PriceAlert
+                  listingId={l.id}
+                  slug={l.slug}
+                  price={l.price}
+                  signedIn={!!user}
+                  alert={alert ? { id: alert.id, target: alert.target, triggeredAt: alert.triggeredAt?.toISOString() ?? null } : null}
+                />
+              }
+            />
           </div>
         </div>
       </section>
 
+      <div className="container">
+        <RecentlyViewed exclude={l.slug} />
+      </div>
       {l.related.length > 0 && (
         <section className="section" style={{ paddingTop: 30 }}>
           <div className="container">

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import MarketplaceBrowser from "@/components/MarketplaceBrowser";
+import { RecentlyViewed } from "@/components/ListingExtras";
 import { SplitWords, Reveal } from "@/components/fx";
 import { getActiveListings, getCategories, safe } from "@/lib/queries";
 
@@ -36,9 +37,12 @@ export default async function MarketplacePage() {
           {l.error ? (
             <div className="notice">Live listings are temporarily unavailable. Please refresh in a moment.</div>
           ) : (
-            <Suspense>
-              <MarketplaceBrowser listings={l.data} categories={c.data} />
-            </Suspense>
+            <>
+              <RecentlyViewed />
+              <Suspense>
+                <MarketplaceBrowser listings={l.data} categories={c.data} />
+              </Suspense>
+            </>
           )}
         </div>
       </section>

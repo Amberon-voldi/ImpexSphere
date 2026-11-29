@@ -367,6 +367,40 @@ export const threadReads = impex.table(
   (t) => [primaryKey({ columns: [t.threadId, t.userId] })],
 );
 
+/** "Tell me when this listing's price drops to X or below." */
+export const priceAlerts = impex.table(
+  "price_alerts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    listingId: uuid("listing_id")
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    /** ₹/kg threshold. */
+    targetPrice: numeric("target_price", { precision: 10, scale: 2, mode: "number" }).notNull(),
+    /** Price at which it last fired; it fires again only after the price rises above target and drops back. */
+    triggeredAt: timestamp("triggered_at", { withTimezone: true }),
+    triggeredPrice: numeric("triggered_price", { precision: 10, scale: 2, mode: "number" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("price_alerts_user_listing_idx").on(t.userId, t.listingId), index("price_alerts_listing_idx").on(t.listingId)],
+);
+
+/** Daily listing view counts (supplier analytics). */
+export const listingViewDays = impex.table(
+  "listing_view_days",
+  {
+    listingId: uuid("listing_id")
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    day: timestamp("day", { withTimezone: true }).notNull(),
+    views: integer("views").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.listingId, t.day] })],
+);
+
 export type Offer = typeof offers.$inferSelect;
 export type Thread = typeof threads.$inferSelect;
 export type User = typeof users.$inferSelect;

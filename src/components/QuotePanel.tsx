@@ -1,6 +1,7 @@
 "use client";
 
-import { animate, motion } from "motion/react";
+import { animate, AnimatePresence, motion } from "motion/react";
+import Icon from "./Icon";
 import { useEffect, useRef, useState } from "react";
 import { destinations } from "@/lib/content";
 import { inr, qty, usdMt, USD_INR } from "@/lib/format";
@@ -26,10 +27,10 @@ function AnimatedNumber({ value, format }: { value: number; format: (n: number) 
 const fmtInr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 const fmtUsd = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
 
-export default function QuotePanel({ item, signedIn }: { item: ShortItem; signedIn?: boolean }) {
+export default function QuotePanel({ item, signedIn, alertSlot }: { item: ShortItem; signedIn?: boolean; alertSlot?: React.ReactNode }) {
   const max = Math.max(item.moqKg * 20, item.stockKg);
   const [kg, setKg] = useState(Math.min(item.moqKg * 2, item.stockKg));
-  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<"none" | "quote" | "sample">("none");
   const total = kg * item.price;
 
   return (
@@ -45,6 +46,7 @@ export default function QuotePanel({ item, signedIn }: { item: ShortItem; signed
         </div>
         <HeartButton item={item} />
       </div>
+      {alertSlot && <div style={{ marginTop: 14 }}>{alertSlot}</div>}
 
       <div className="calc">
         <label htmlFor="qty-range">
@@ -78,31 +80,64 @@ export default function QuotePanel({ item, signedIn }: { item: ShortItem; signed
         </div>
       </div>
 
-      {!open ? (
-        <motion.button className="btn btn-gold btn-lg btn-block" onClick={() => setOpen(true)} whileTap={{ scale: 0.97 }}>
-          Request firm quote →
-        </motion.button>
-      ) : (
-        <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} style={{ overflow: "hidden" }}>
-          <LeadForm kind="listing_quote" hidden={{ listing: item.slug, quantity: qty(kg) }} submitLabel="Send quote request">
-            <ContactFields />
-            <div className="form-row">
-              <div className="field">
-                <label htmlFor="f-country">Destination</label>
-                <input id="f-country" name="country" list="dest-list" required placeholder="Port or country" />
-                <datalist id="dest-list">
-                  {destinations.map((d) => (
-                    <option key={d} value={d} />
-                  ))}
-                </datalist>
-              </div>
-              <Field name="incoterm" label="Incoterm" optional options={item.incoterms.length ? item.incoterms : ["FOB", "CIF"]} />
+      <AnimatePresence mode="wait" initial={false}>
+        {mode === "none" ? (
+          <motion.div key="btns" className="quote-btns" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.button className="btn btn-gold btn-lg btn-block" onClick={() => setMode("quote")} whileTap={{ scale: 0.97 }}>
+              Request firm quote →
+            </motion.button>
+            <button className="btn btn-block" onClick={() => setMode("sample")}>
+              <Icon name="flask" size={16} /> Request a sample
+            </button>
+          </motion.div>
+        ) : (
+          <motion.div
+            key={mode}
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            style={{ overflow: "hidden" }}
+          >
+            <div className="panel-head" style={{ marginBottom: 10 }}>
+              <b>{mode === "quote" ? "Request a firm quote" : "Request a sample"}</b>
+              <button className="link" style={{ background: "none", border: 0, fontSize: "0.82rem" }} onClick={() => setMode("none")}>
+                Cancel
+              </button>
             </div>
-            <Field name="message" label="Notes" optional textarea placeholder="Packing, certifications, sample request…" />
-            <p className="fine">Quantity: {qty(kg)} (change it with the slider above).</p>
-          </LeadForm>
-        </motion.div>
-      )}
+            {mode === "quote" ? (
+              <LeadForm kind="listing_quote" hidden={{ listing: item.slug, quantity: qty(kg) }} submitLabel="Send quote request">
+                <ContactFields />
+                <div className="form-row">
+                  <div className="field">
+                    <label htmlFor="f-country">Destination</label>
+                    <input id="f-country" name="country" list="dest-list" required placeholder="Port or country" />
+                    <datalist id="dest-list">
+                      {destinations.map((d) => (
+                        <option key={d} value={d} />
+                      ))}
+                    </datalist>
+                  </div>
+                  <Field name="incoterm" label="Incoterm" optional options={item.incoterms.length ? item.incoterms : ["FOB", "CIF"]} />
+                </div>
+                <Field name="message" label="Notes" optional textarea placeholder="Packing, certifications, payment terms…" />
+                <p className="fine">Quantity: {qty(kg)} (change it with the slider above).</p>
+              </LeadForm>
+            ) : (
+              <LeadForm
+                kind="listing_quote"
+                hidden={{ listing: item.slug, quantity: "Sample", service: "sample" }}
+                submitLabel="Request sample"
+                done={["Sample requested", "The supplier and our trade desk will confirm the sample size, courier cost and dispatch date."]}
+              >
+                <ContactFields />
+                <Field name="country" label="Ship the sample to (city, country)" placeholder="e.g. Rotterdam, Netherlands" />
+                <Field name="message" label="Notes" optional textarea placeholder="Sample size, courier account, tests you'll run…" />
+              </LeadForm>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
       {!signedIn && (
         <p className="fine" style={{ marginTop: 14 }}>
           <a href={`/login?next=/marketplace/${item.slug}`} className="link">Sign in</a> or <a href="/signup" className="link">create a free account</a> to chat with the supplier and track their quote.

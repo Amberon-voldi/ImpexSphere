@@ -6,6 +6,9 @@ import Icon from "@/components/Icon";
 import { StatusPill } from "@/components/ui";
 import { enquiries, getDb, listings, rfqs, threads } from "@/db";
 import { requireUser } from "@/lib/auth";
+import { alertsForUser } from "@/lib/alerts";
+import { removePriceAlert } from "@/app/actions/alerts";
+import { inr } from "@/lib/format";
 import { ago } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Your account" };
@@ -14,7 +17,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const user = await requireUser(undefined, "/account");
   const sp = await searchParams;
   const db = getDb();
-  const [myRfqs, myQuotes] = await Promise.all([
+  const [myRfqs, myQuotes, myAlerts] = await Promise.all([
     db
       .select({
         ref: rfqs.ref,
@@ -47,6 +50,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       .where(and(eq(enquiries.userId, user.id), eq(enquiries.kind, "listing_quote")))
       .orderBy(desc(enquiries.createdAt))
       .limit(50),
+    alertsForUser(user.id),
   ]);
 
   return (
@@ -144,6 +148,48 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             </div>
           </div>
         )}
+
+        <div className="card panel" style={{ marginTop: 18 }}>
+          <div className="panel-head">
+            <h2>Price alerts</h2>
+            <Link href="/marketplace" className="btn btn-sm">Find listings</Link>
+          </div>
+          {myAlerts.length ? (
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr><th>Listing</th><th>Now</th><th>Alert at</th><th>Status</th><th /></tr>
+                </thead>
+                <tbody>
+                  {myAlerts.map((a) => (
+                    <tr key={a.id}>
+                      <td><Link href={`/marketplace/${a.listing.slug}`} className="link">{a.listing.title}</Link></td>
+                      <td className="mono">{inr(a.listing.price)}/kg</td>
+                      <td className="mono">≤ {inr(a.target)}/kg</td>
+                      <td>
+                        {a.triggeredAt ? (
+                          <span className="pill pill-accepted">Reached {inr(a.triggeredPrice ?? a.target)}</span>
+                        ) : a.listing.status !== "active" ? (
+                          <span className="pill pill-closed">Listing {a.listing.status.replace("_", " ")}</span>
+                        ) : (
+                          <span className="pill pill-shared">Watching</span>
+                        )}
+                      </td>
+                      <td>
+                        <form action={removePriceAlert}>
+                          <input type="hidden" name="id" value={a.id} />
+                          <button className="btn btn-sm btn-ghost" type="submit">Remove</button>
+                        </form>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="muted">No alerts yet. Open any listing and choose &ldquo;Set a price alert&rdquo; to get an email when it drops to your target.</p>
+          )}
+        </div>
 
         <div className="dash-grid">
           <div className="card panel">

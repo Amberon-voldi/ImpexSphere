@@ -5,6 +5,8 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { categories, getDb, listingPrices, listings, suppliers } from "@/db";
+import { after } from "next/server";
+import { checkPriceAlerts } from "@/lib/alerts";
 import { requireSupplier } from "@/lib/auth";
 import { incoterms as INCOTERMS } from "@/lib/content";
 import { slugify, uniqueSlug } from "@/lib/slug";
@@ -32,6 +34,8 @@ function today() {
 
 /** Records today's price in the listing's history (one point per day). */
 async function recordPrice(listingId: string, price: number) {
+  // Email buyers whose price alert this change reaches (after the response is sent).
+  after(() => checkPriceAlerts(listingId, price).catch((e) => console.error("Price alerts failed", e)));
   await getDb()
     .insert(listingPrices)
     .values({ listingId, priceInrKg: price, recordedOn: today() })

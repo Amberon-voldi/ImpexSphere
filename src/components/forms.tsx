@@ -93,11 +93,14 @@ export function LeadForm({
   hidden,
   children,
   submitLabel,
+  done,
 }: {
   kind: LeadKind;
   hidden?: Record<string, string>;
   children: ReactNode;
   submitLabel: string;
+  /** Overrides the success title and text. */
+  done?: [string, string];
 }) {
   const [state, setState] = useState<"idle" | "sending" | "ok">("idle");
   const [threadId, setThreadId] = useState<string | null>(null);
@@ -127,7 +130,7 @@ export function LeadForm({
   if (state === "ok")
     return (
       <>
-        <Success title={thanks[kind][0]}>{thanks[kind][1]}</Success>
+        <Success title={(done ?? thanks[kind])[0]}>{(done ?? thanks[kind])[1]}</Success>
         {threadId && (
           <a href={`/messages/${threadId}`} className="btn btn-block" style={{ marginTop: 4 }}>
             Open the conversation <Icon name="arrow" size={16} className="arrow" />

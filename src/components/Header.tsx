@@ -121,7 +121,7 @@ export default function Header({ user }: { user: HeaderUser }) {
                 onMouseEnter={() => setHover(item.href)}
               >
                 {pillOn === item.href && (
-                  <motion.span layoutId="nav-pill" className="pill" transition={{ type: "spring", stiffness: 400, damping: 34 }} />
+                  <motion.span layoutId="nav-pill" className="nav-pill" transition={{ type: "spring", stiffness: 400, damping: 34 }} />
                 )}
                 {item.label}
               </Link>

@@ -10,7 +10,8 @@ A dark, animated B2B marketplace built with Next.js (App Router), TypeScript and
 | --- | --- |
 | `/` | Hero with 3D globe and live offers, price ticker, stats, categories, trending offers, open buying requests, how trade works |
 | `/marketplace` | All live listings with instant search, filters (category, price, origin, supplier status, lab report), sorting, grid/list view; filters sync to the URL |
-| `/marketplace/[slug]` | Listing: price-history chart, specs, certifications, supplier card, quantity → value calculator, **quote request form** |
+| `/marketplace/[slug]` | Listing: price-history chart, specs, certifications, supplier card, quantity → value calculator, **quote request** and **sample request** forms, **price alert** |
+| `/prices` | Market prices: daily price index per commodity (index or ₹/kg, 7/30/60 days), 7-day and period change, biggest gainers and fallers |
 | `/suppliers`, `/suppliers/[slug]` | Supplier directory and profiles with their live offers |
 | `/rfq` | Open buying requests plus a 4-step **post-a-request wizard** (`?commodity=` prefills it) |
 | `/rfq/[ref]` | One buying request with a **send-an-offer form** for suppliers |
@@ -44,6 +45,8 @@ A dark, animated B2B marketplace built with Next.js (App Router), TypeScript and
 - Only **approved** suppliers and their listings appear on the public marketplace.
 - Passwords are hashed with scrypt; sessions are random tokens in an httpOnly cookie, stored hashed in `impexsphere.sessions` (30 days). Sign-in, sign-up and password reset are rate-limited.
 - Email confirmation and password reset emails need `RESEND_API_KEY`; set `SITE_URL` so links point to the right domain.
+
+**Also:** buyers can set a price alert on any listing and get an email when a supplier's price update reaches it (managed on `/account`). Sample requests open a conversation labelled "Sample". Recently viewed listings (saved in the browser) appear on the home page and marketplace. Suppliers see daily views for the last 30 days and per-listing views, quotes and samples on their dashboard. Pages show a loading skeleton instantly while they load, and `/sitemap.xml`, `/robots.txt`, structured data and link-preview images (`opengraph-image`) help search engines and sharing.
 
 Site-wide: ⌘K / Ctrl+K (or `/`) command palette, a shortlist with side-by-side compare (saved in the browser), page transitions, scroll-driven animations. Animations respect `prefers-reduced-motion`.
 
@@ -96,6 +99,8 @@ Everything ImpexSphere creates lives in its own Postgres schema, **`impexsphere`
 | `enquiries` | Quote requests, offers on RFQs, supplier applications, contact messages (`status`: `new` / `in_progress` / `closed` / `spam`), with the submitting account and an internal admin note |
 | `users` | Accounts: email, scrypt password hash, role (`buyer` / `supplier` / `admin`), linked supplier company |
 | `offers` | Supplier offers on buying requests or quote requests, with status `submitted` / `shared` / `accepted` / `declined` / `withdrawn` / `rejected` |
+| `price_alerts` | A buyer's target price on a listing; fires once when reached, re-arms when the price rises back above it |
+| `listing_view_days` | Daily view counts per listing (supplier analytics) |
 | `threads`, `messages`, `thread_reads` | Conversations, their messages (buyer / supplier / admin / system), and per-user read markers |
 | `sessions`, `auth_tokens`, `auth_attempts` | Sign-in sessions, email confirmation / password reset tokens (hashed), and rate-limit records |
 

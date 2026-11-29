@@ -13,6 +13,7 @@ const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", dis
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono-face", display: "swap" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.SITE_URL ?? "https://impexsphere.com"),
   title: { default: `${site.name} — India's verified spice & commodity marketplace`, template: `%s · ${site.name}` },
   description: site.description,
   icons: { icon: "/favicon.svg" },

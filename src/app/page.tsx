@@ -5,6 +5,7 @@ import Icon from "@/components/Icon";
 import ListingCard from "@/components/ListingCard";
 import RfqItem from "@/components/RfqItem";
 import Ticker from "@/components/Ticker";
+import { RecentlyViewed } from "@/components/ListingExtras";
 import { Counter, Magnetic, Marquee, Reveal, RotatingWord, SplitWords, Stagger, StaggerItem, Tilt } from "@/components/fx";
 import { FloatCards, HeroSearch, OrbitRings, ScrollSteps } from "@/components/home";
 import { destinations, tradeSteps, trustPillars, verticals } from "@/lib/content";
@@ -27,8 +28,17 @@ export default async function Home() {
   const movers = [...listings].sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
   const dbDown = listingsR.error;
 
+  const orgLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "ImpexSphere",
+    legalName: "SP International Private Limited",
+    url: process.env.SITE_URL ?? "https://impexsphere.com",
+    description: "B2B marketplace and order-backed exporter of Indian spices and agricultural commodities.",
+  };
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd).replace(/</g, "\\u003c") }} />
       {/* HERO */}
       <section className="hero">
         <div className="container hero-grid">
@@ -188,6 +198,10 @@ export default async function Home() {
           </div>
         </section>
       )}
+
+      <div className="container">
+        <RecentlyViewed title="Pick up where you left off" />
+      </div>
 
       {/* RFQs */}
       {rfqsR.data.length > 0 && (

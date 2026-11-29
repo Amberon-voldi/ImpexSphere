@@ -4,14 +4,16 @@ import { Counter, Stagger, StaggerItem } from "@/components/fx";
 import { StatusPill } from "@/components/ui";
 import { requireSupplier } from "@/lib/auth";
 import { ago, qty } from "@/lib/format";
-import { rfqsForSupplier, supplierQuoteRequests, supplierStats } from "@/lib/supplierData";
+import { rfqsForSupplier, supplierAnalytics, supplierQuoteRequests, supplierStats } from "@/lib/supplierData";
+import ViewsChart from "@/components/ViewsChart";
 
 export default async function DashboardHome() {
   const user = await requireSupplier("/dashboard");
-  const [stats, quotes, rfqList] = await Promise.all([
+  const [stats, quotes, rfqList, analytics] = await Promise.all([
     supplierStats(user.supplier.id),
     supplierQuoteRequests(user.supplier.id, 6),
     rfqsForSupplier(user.supplier.id),
+    supplierAnalytics(user.supplier.id),
   ]);
   const matching = rfqList.filter((r) => r.match && !r.offer);
 
@@ -51,6 +53,33 @@ export default async function DashboardHome() {
           <Link href="/dashboard/listings" className="btn btn-sm">Update now</Link>
         </div>
       )}
+
+      <div className="dash-grid analytics">
+        <div className="card panel">
+          <div className="panel-head"><h2>Listing views</h2></div>
+          <ViewsChart data={analytics.daily} />
+        </div>
+        <div className="card panel">
+          <div className="panel-head"><h2>Top listings, 30 days</h2><Link href="/dashboard/listings" className="link">All</Link></div>
+          {analytics.perListing.length ? (
+            <table className="table compact">
+              <thead><tr><th>Listing</th><th>Views</th><th>Quotes</th><th>Samples</th></tr></thead>
+              <tbody>
+                {analytics.perListing.map((r) => (
+                  <tr key={r.id}>
+                    <td><Link href={`/dashboard/listings/${r.id}`} className="link">{r.title}</Link></td>
+                    <td className="mono">{r.views30}</td>
+                    <td className="mono">{r.quotes30}</td>
+                    <td className="mono">{r.samples30}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="muted">Add a listing to start seeing views.</p>
+          )}
+        </div>
+      </div>
 
       <div className="dash-grid">
         <div className="card panel">

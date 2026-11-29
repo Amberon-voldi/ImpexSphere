@@ -35,6 +35,7 @@ export async function supplierQuoteRequests(supplierId: string, limit = 100) {
       country: enquiries.country,
       incoterm: enquiries.incoterm,
       message: enquiries.message,
+      service: enquiries.service,
       listing: { id: listings.id, title: listings.title, slug: listings.slug, price: listings.priceInrKg },
       threadId: threads.id,
       quotes: sql<number>`(select count(*)::int from impexsphere.offers o where o.enquiry_id = ${enquiries.id})`,
@@ -133,3 +134,25 @@ export async function supplierOffers(supplierId: string) {
 }
 
 export { inArray };
+
+/** Views per day (last 30 days) across a supplier's listings, plus per-listing totals. */
+export async function supplierAnalytics(supplierId: string) {
+  const db = getDb();
+  const [daily, perListing] = await Promise.all([
+    db.execute<{ d: string; views: number }>(sql`
+      select to_char(g.day, 'YYYY-MM-DD') as d, coalesce(sum(v.views), 0)::int as views
+      from generate_series(date_trunc('day', now() at time zone 'utc') - interval '29 days', date_trunc('day', now() at time zone 'utc'), interval '1 day') as g(day)
+      left join impexsphere.listing_view_days v
+        on v.day at time zone 'utc' = g.day
+       and v.listing_id in (select id from impexsphere.listings where supplier_id = ${supplierId})
+      group by g.day order by g.day`),
+    db.execute<{ id: string; title: string; views30: number; quotes30: number; samples30: number }>(sql`
+      select l.id, l.title,
+        coalesce((select sum(v.views) from impexsphere.listing_view_days v where v.listing_id = l.id and v.day > now() - interval '30 days'), 0)::int as views30,
+        (select count(*) from impexsphere.enquiries e where e.listing_id = l.id and e.kind = 'listing_quote' and coalesce(e.service, '') <> 'sample' and e.created_at > now() - interval '30 days')::int as quotes30,
+        (select count(*) from impexsphere.enquiries e where e.listing_id = l.id and e.service = 'sample' and e.created_at > now() - interval '30 days')::int as samples30
+      from impexsphere.listings l where l.supplier_id = ${supplierId}
+      order by views30 desc, l.updated_at desc limit 8`),
+  ]);
+  return { daily: [...daily], perListing: [...perListing] };
+}
