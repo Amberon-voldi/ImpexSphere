@@ -143,7 +143,7 @@ export default async function Home() {
                     <Tilt className={`card cat-tile cat-${i}`} max={5}>
                       <CommodityArt hue={c.hue} shape={c.shape} seed={c.slug} density={i === 0 ? 1.4 : 1} />
                       <div className="shade" />
-                      <span className="chip" style={{ alignSelf: "flex-start", backdropFilter: "blur(8px)" }}>
+                      <span className="chip" style={{ alignSelf: "flex-start" }}>
                         {c.count} offers{c.minPrice ? ` · from ${inr(c.minPrice)}/kg` : ""}
                       </span>
                       <div className="meta">

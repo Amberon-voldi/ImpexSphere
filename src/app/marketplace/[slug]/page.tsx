@@ -9,7 +9,8 @@ import QuotePanel from "@/components/QuotePanel";
 import { Parallax, Reveal, Stagger, StaggerItem } from "@/components/fx";
 import { ago, levelLabel, pct, qty } from "@/lib/format";
 import { cache } from "react";
-import { getListing as load } from "@/lib/queries";
+import { after } from "next/server";
+import { countView, getListing as load } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/auth";
 
 // One load (and one view count) per request, shared by the metadata and the page.
@@ -25,6 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function ListingPage({ params }: { params: Promise<{ slug: string }> }) {
   const l = await getListing((await params).slug);
   if (!l) notFound();
+  after(() => countView(l.id).catch(() => {}));
   const s = l.supplierFull;
   const item = {
     id: l.id, slug: l.slug, title: l.title, form: l.form, origin: l.origin, grade: l.grade, price: l.price,
@@ -50,7 +52,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
                     <CommodityArt hue={l.category.hue} shape={l.category.shape} seed={l.slug} density={1.6} />
                   </Parallax>
                   <div className="badges">
-                    <span className="chip chip-dot" style={{ ["--c" as string]: l.category.hue, backdropFilter: "blur(8px)" }}>
+                    <span className="chip chip-dot" style={{ ["--c" as string]: l.category.hue }}>
                       {l.category.name}
                     </span>
                     {l.featured && <span className="badge badge-featured">Featured</span>}

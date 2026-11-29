@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { and, asc, desc, eq, gte, inArray, ne, sql, type SQL } from "drizzle-orm";
 import { categories, getDb, listingPrices, listings, rfqs, suppliers } from "@/db";
 import type { CardListing, CategoryInfo, SupplierCard, PublicRfq } from "./types";
@@ -83,11 +84,11 @@ function baseListingQuery(...extra: SQL[]) {
     .orderBy(desc(listings.featured), desc(listings.updatedAt));
 }
 
-export async function getActiveListings() {
+async function _activeListings() {
   return toCards(await baseListingQuery());
 }
 
-export async function getCategories(): Promise<CategoryInfo[]> {
+async function getCategoriesUncached(): Promise<CategoryInfo[]> {
   const rows = await getDb()
     .select({
       slug: categories.slug,
@@ -105,7 +106,7 @@ export async function getCategories(): Promise<CategoryInfo[]> {
   return rows;
 }
 
-export async function getListing(slug: string) {
+async function getListingUncached(slug: string) {
   const db = getDb();
   const [row] = await db
     .select({
@@ -141,12 +142,6 @@ export async function getListing(slug: string) {
     baseListingQuery(eq(listings.categoryId, row.categoryId), ne(listings.id, row.id)).limit(4),
   ]);
 
-  // Count the view without slowing the page down.
-  db.update(listings)
-    .set({ views: sql`${listings.views} + 1` })
-    .where(eq(listings.id, row.id))
-    .catch(() => {});
-
   const first = history[0]?.p ?? row.price;
   return {
     ...row,
@@ -157,7 +152,7 @@ export async function getListing(slug: string) {
   };
 }
 
-export async function getSuppliers(): Promise<SupplierCard[]> {
+async function getSuppliersUncached(): Promise<SupplierCard[]> {
   const rows = await getDb()
     .select({
       slug: suppliers.slug,
@@ -185,7 +180,7 @@ export async function getSuppliers(): Promise<SupplierCard[]> {
   return rows;
 }
 
-export async function getSupplier(slug: string) {
+async function getSupplierUncached(slug: string) {
   const [s] = await getDb()
     .select()
     .from(suppliers)
@@ -196,7 +191,7 @@ export async function getSupplier(slug: string) {
   return { ...s, listings: cards };
 }
 
-export async function getOpenRfqs(limit = 50): Promise<PublicRfq[]> {
+async function getOpenRfqsUncached(limit = 50): Promise<PublicRfq[]> {
   const rows = await getDb()
     .select({
       ref: rfqs.ref,
@@ -219,7 +214,7 @@ export async function getOpenRfqs(limit = 50): Promise<PublicRfq[]> {
   return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }));
 }
 
-export async function getStats() {
+async function getStatsUncached() {
   const [r] = await getDb().execute<{
     listings: number;
     suppliers: number;
@@ -249,7 +244,7 @@ export async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<{ data
   }
 }
 
-export async function getOpenRfq(ref: string): Promise<PublicRfq | null> {
+async function getOpenRfqUncached(ref: string): Promise<PublicRfq | null> {
   const rows = await getDb()
     .select({
       ref: rfqs.ref,
@@ -270,4 +265,27 @@ export async function getOpenRfq(ref: string): Promise<PublicRfq | null> {
     .limit(1);
   const r = rows[0];
   return r ? { ...r, createdAt: r.createdAt.toISOString() } : null;
+}
+
+// ---------- Cached public data ----------
+// Public marketplace data is the same for every visitor, so it's cached for
+// 60 seconds (tag "market"). Supplier and admin actions refresh it at once
+// with updateTag("market").
+export const MARKET_TAG = "market";
+const opts = { revalidate: 60, tags: [MARKET_TAG] };
+export const getActiveListings = unstable_cache(_activeListings, ["active-listings"], opts);
+export const getCategories = unstable_cache(getCategoriesUncached, ["categories"], opts);
+export const getListing = unstable_cache(getListingUncached, ["listing"], opts);
+export const getSuppliers = unstable_cache(getSuppliersUncached, ["suppliers"], opts);
+export const getSupplier = unstable_cache(getSupplierUncached, ["supplier"], opts);
+export const getOpenRfqs = unstable_cache(getOpenRfqsUncached, ["open-rfqs"], opts);
+export const getOpenRfq = unstable_cache(getOpenRfqUncached, ["open-rfq"], opts);
+export const getStats = unstable_cache(getStatsUncached, ["stats"], opts);
+
+/** Counts a listing view (not cached; call after the response is sent). */
+export async function countView(listingId: string) {
+  await getDb()
+    .update(listings)
+    .set({ views: sql`${listings.views} + 1` })
+    .where(eq(listings.id, listingId));
 }

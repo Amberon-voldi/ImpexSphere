@@ -42,43 +42,83 @@ export default function Globe() {
     const onResize = () => (width = canvas.offsetWidth);
     window.addEventListener("resize", onResize);
 
+    // Cap resolution: 2x is plenty, and 1.5x on lower-DPI screens keeps the GPU cool.
+    const dpr = Math.min(2, Math.max(1.5, window.devicePixelRatio || 1));
     let t = 0;
+    let degraded = false;
+    let lastFrame = 0;
+    const frameTimes: number[] = [];
+    const markerList = [
+      ...origins.map((location) => ({ location, size: 0.06 })),
+      ...ports.map((location) => ({ location, size: 0.032, color: [0.9, 0.93, 1] as [number, number, number] })),
+    ];
     const globe = createGlobe(canvas, {
-      devicePixelRatio: 2,
-      width: width * 2,
-      height: width * 2,
+      devicePixelRatio: dpr,
+      width: width * dpr,
+      height: width * dpr,
       phi,
       theta: 0.28,
       dark: 1,
       diffuse: 1.4,
-      mapSamples: 22000,
+      mapSamples: 14000,
       mapBrightness: 5.5,
       mapBaseBrightness: 0.02,
       baseColor: [0.12, 0.17, 0.32],
       markerColor: [0.98, 0.78, 0.4],
       glowColor: [0.32, 0.36, 0.55],
-      markers: [
-        ...origins.map((location) => ({ location, size: 0.06 })),
-        ...ports.map((location) => ({ location, size: 0.035, color: [0.9, 0.93, 1] as [number, number, number] })),
-      ],
+      markers: markerList,
       onRender: (state) => {
         t += 1;
+        // Watchdog: if this device can't keep the globe smooth, freeze it as a
+        // still image so the rest of the page stays at full frame rate.
+        const now = performance.now();
+        if (!degraded && lastFrame && t > 4) {
+          frameTimes.push(now - lastFrame);
+          if (frameTimes.length === 12) {
+            const sorted = [...frameTimes].sort((a, b) => a - b);
+            if (sorted[6] > 28) {
+              degraded = true;
+              setTimeout(() => globe.toggle(false), 0);
+            }
+            frameTimes.length = 0;
+          }
+        }
+        lastFrame = now;
         if (pointer.current === null && !reduce) phi += 0.0026;
         state.phi = phi + drag.get();
         state.theta = 0.28 + Math.sin(t / 240) * 0.04;
-        state.width = width * 2;
-        state.height = width * 2;
-        // Pulse the origin markers.
+        state.width = width * dpr;
+        state.height = width * dpr;
+        // Pulse the origin markers (reuse one array, no per-frame allocation).
         const k = 0.05 + Math.sin(t / 18) * 0.015;
-        state.markers = [
-          ...origins.map((location) => ({ location, size: k })),
-          ...ports.map((location) => ({ location, size: 0.032, color: [0.9, 0.93, 1] as [number, number, number] })),
-        ];
+        for (let i = 0; i < origins.length; i++) markerList[i].size = k;
+        state.markers = markerList;
       },
     });
     const ready = setTimeout(() => canvas.classList.add("ready"), 60);
+
+    // Only render while the globe is on screen and the tab is visible.
+    let onScreen = true;
+    const sync = () => {
+      lastFrame = 0; // don't count paused time as a slow frame
+      globe.toggle(!degraded && onScreen && document.visibilityState === "visible");
+    };
+    // With reduced motion, draw a few frames then hold still.
+    if (reduce)
+      setTimeout(() => {
+        degraded = true;
+        globe.toggle(false);
+      }, 400);
+    const io = new IntersectionObserver(([e]) => {
+      onScreen = e.isIntersecting;
+      sync();
+    });
+    io.observe(canvas);
+    document.addEventListener("visibilitychange", sync);
     return () => {
       clearTimeout(ready);
+      io.disconnect();
+      document.removeEventListener("visibilitychange", sync);
       globe.destroy();
       window.removeEventListener("resize", onResize);
     };

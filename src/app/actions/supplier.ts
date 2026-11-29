@@ -1,7 +1,8 @@
 "use server";
 
+import { MARKET_TAG } from "@/lib/queries";
 import { and, eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { categories, getDb, listingPrices, listings, suppliers } from "@/db";
 import { requireSupplier } from "@/lib/auth";
@@ -47,6 +48,7 @@ async function ownListing(id: string, supplierId: string) {
 }
 
 function refresh(slug?: string) {
+  updateTag(MARKET_TAG);
   revalidatePath("/dashboard", "layout");
   revalidatePath("/marketplace");
   if (slug) revalidatePath(`/marketplace/${slug}`);
@@ -176,6 +178,7 @@ export async function updateCompany(_: FormState, f: FormData): Promise<FormStat
       updatedAt: new Date(),
     })
     .where(eq(suppliers.id, user.supplier.id));
+  updateTag(MARKET_TAG);
   revalidatePath("/dashboard", "layout");
   revalidatePath(`/suppliers/${user.supplier.slug}`);
   return { ok: "Company profile saved." };

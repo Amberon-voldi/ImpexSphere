@@ -1,7 +1,8 @@
 "use server";
 
+import { MARKET_TAG } from "@/lib/queries";
 import { and, eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { enquiries, getDb, listings, offers, rfqs, threads, type Offer } from "@/db";
 import { getCurrentUser, requireSupplier, requireUser } from "@/lib/auth";
 import { incoterms as INCOTERMS } from "@/lib/content";
@@ -13,6 +14,7 @@ import type { FormState } from "./auth";
 const str = (f: FormData, k: string, max = 300) => String(f.get(k) ?? "").trim().slice(0, max);
 
 function refreshAll(threadId?: string) {
+  updateTag(MARKET_TAG);
   revalidatePath("/messages", "layout");
   revalidatePath("/account", "layout");
   revalidatePath("/dashboard", "layout");

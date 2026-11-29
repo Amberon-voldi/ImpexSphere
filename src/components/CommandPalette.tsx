@@ -88,9 +88,9 @@ export default function CommandPalette() {
             role="dialog"
             aria-modal="true"
             aria-label="Search ImpexSphere"
-            initial={{ opacity: 0, scale: 0.96, y: -12, filter: "blur(6px)" }}
-            animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-            exit={{ opacity: 0, scale: 0.97, y: -8, filter: "blur(4px)" }}
+            initial={{ opacity: 0, scale: 0.96, y: -12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97, y: -8 }}
             transition={{ type: "spring", stiffness: 380, damping: 30 }}
             onKeyDown={(e) => {
               if (e.key === "Escape") setPalette(false);

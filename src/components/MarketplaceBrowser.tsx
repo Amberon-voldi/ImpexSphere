@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, LayoutGroup, motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { inr, levelLabel } from "@/lib/format";
@@ -224,23 +224,18 @@ export default function MarketplaceBrowser({ listings, categories }: { listings:
           </div>
         </div>
 
-        <LayoutGroup>
-          <motion.div layout className={`listing-grid${view === "list" ? " list" : ""}`}>
-            <AnimatePresence mode="popLayout">
-              {results.map((l, i) => (
-                <motion.div
-                  key={l.slug}
-                  layout
-                  initial={{ opacity: 0, scale: 0.92, y: 20 }}
-                  animate={{ opacity: 1, scale: 1, y: 0, transition: { delay: Math.min(i, 12) * 0.03, type: "spring", stiffness: 260, damping: 28 } }}
-                  exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
-                >
-                  <ListingCard l={l} />
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </motion.div>
-        </LayoutGroup>
+        <div className={`listing-grid${view === "list" ? " list" : ""}`}>
+          {results.map((l, i) => (
+            <motion.div
+              key={l.slug}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: Math.min(i, 8) * 0.03, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <ListingCard l={l} />
+            </motion.div>
+          ))}
+        </div>
 
         {!results.length && (
           <motion.div className="card empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>

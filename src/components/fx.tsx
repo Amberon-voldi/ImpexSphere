@@ -33,10 +33,10 @@ export function Reveal({
   return (
     <M
       className={className}
-      initial={{ opacity: 0, y, filter: "blur(8px)" }}
-      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      initial={{ opacity: 0, y }}
+      whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.9, delay, ease: EASE }}
+      transition={{ duration: 0.7, delay, ease: EASE }}
     >
       {children}
     </M>
@@ -59,8 +59,8 @@ export function Stagger({ children, className, gap = 0.08 }: { children: ReactNo
 }
 
 export const itemVariants = {
-  hidden: { opacity: 0, y: 30, scale: 0.97 },
-  show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.8, ease: EASE } },
+  hidden: { opacity: 0, y: 24 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
 };
 
 export function StaggerItem({ children, className }: { children: ReactNode; className?: string }) {
@@ -80,9 +80,9 @@ export function SplitWords({ text, delay = 0, className }: { text: string; delay
         <motion.span
           key={i}
           className="word"
-          initial={{ y: "110%", rotate: 4, opacity: 0 }}
-          animate={{ y: "0%", rotate: 0, opacity: 1 }}
-          transition={{ duration: 1, delay: delay + i * 0.07, ease: EASE }}
+          initial={{ y: "100%", opacity: 0 }}
+          animate={{ y: "0%", opacity: 1 }}
+          transition={{ duration: 0.8, delay: delay + i * 0.05, ease: EASE }}
         >
           {w}
           {i < words.length - 1 ? " " : ""}
@@ -106,10 +106,10 @@ export function RotatingWord({ words, interval = 2400, className }: { words: str
       <AnimatePresence mode="wait" initial={false}>
         <motion.span
           key={words[i]}
-          initial={{ y: "60%", opacity: 0, filter: "blur(10px)" }}
-          animate={{ y: "0%", opacity: 1, filter: "blur(0px)" }}
-          exit={{ y: "-60%", opacity: 0, filter: "blur(10px)" }}
-          transition={{ duration: 0.55, ease: EASE }}
+          initial={{ y: "45%", opacity: 0 }}
+          animate={{ y: "0%", opacity: 1 }}
+          exit={{ y: "-45%", opacity: 0 }}
+          transition={{ duration: 0.45, ease: EASE }}
         >
           {words[i]}
         </motion.span>
@@ -207,24 +207,6 @@ export function ScrollProgress() {
   return <motion.div className="scroll-progress" style={{ scaleX }} />;
 }
 
-/** Soft gold light that follows the cursor. */
-export function CursorGlow() {
-  const x = useMotionValue(-1000);
-  const y = useMotionValue(-1000);
-  const sx = useSpring(x, { stiffness: 80, damping: 20 });
-  const sy = useSpring(y, { stiffness: 80, damping: 20 });
-  useEffect(() => {
-    const move = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
-      x.set(e.clientX);
-      y.set(e.clientY);
-    };
-    window.addEventListener("pointermove", move);
-    return () => window.removeEventListener("pointermove", move);
-  }, [x, y]);
-  return <motion.div className="cursor-glow" style={{ x: sx, y: sy }} aria-hidden />;
-}
-
 /** Parallax: moves children at a different speed while scrolling. */
 export function Parallax({ children, speed = 0.2, className }: { children: ReactNode; speed?: number; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -251,14 +233,7 @@ export function Marquee({ children, duration = 60, reverse = false }: { children
   );
 }
 
+/** Static page backdrop (no animation, no blur filters, so it never repaints). */
 export function Ambient() {
-  return (
-    <div className="ambient" aria-hidden>
-      <div className="blob b1" />
-      <div className="blob b2" />
-      <div className="blob b3" />
-      <div className="grid" />
-      <div className="grain" />
-    </div>
-  );
+  return <div className="ambient" aria-hidden />;
 }

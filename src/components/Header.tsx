@@ -22,9 +22,9 @@ export function Logo() {
   );
 }
 
-export type HeaderUser = { name: string; email: string; role: "buyer" | "supplier" | "admin"; hasSupplier: boolean; unread: number } | null;
+export type HeaderUser = { name: string; email: string; role: "buyer" | "supplier" | "admin"; hasSupplier: boolean } | null;
 
-function AccountMenu({ user }: { user: NonNullable<HeaderUser> }) {
+function AccountMenu({ user, unread }: { user: NonNullable<HeaderUser>; unread: number }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -42,7 +42,7 @@ function AccountMenu({ user }: { user: NonNullable<HeaderUser> }) {
   const links = [
     ...(user.role === "admin" ? [{ href: "/admin", label: "Admin console" }] : []),
     ...(user.hasSupplier ? [{ href: "/dashboard", label: "Supplier dashboard" }, { href: "/dashboard/listings/new", label: "New listing" }] : []),
-    { href: "/messages", label: `Messages${user.unread ? ` (${user.unread})` : ""}` },
+    { href: "/messages", label: `Messages${unread ? ` (${unread})` : ""}` },
     { href: "/account", label: "Account & requests" },
   ];
   return (
@@ -86,6 +86,19 @@ export default function Header({ user }: { user: HeaderUser }) {
   const [scrolled, setScrolled] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   const { scrollY } = useScroll();
+  // Unread count loads after the page, so it never delays rendering.
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    fetch("/api/unread", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => alive && d && setUnread(d.unread))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [user, pathname]);
   useMotionValueEvent(scrollY, "change", (y) => setScrolled(y > 20));
   useEffect(() => setOpen(false), [pathname]);
 
@@ -138,19 +151,19 @@ export default function Header({ user }: { user: HeaderUser }) {
               </AnimatePresence>
             </button>
             {user && (
-              <Link href="/messages" className="icon-btn" aria-label={`Messages${user.unread ? `, ${user.unread} unread` : ""}`}>
+              <Link href="/messages" className="icon-btn" aria-label={`Messages${unread ? `, ${unread} unread` : ""}`}>
                 <Icon name="sparkle" />
                 <AnimatePresence>
-                  {user.unread > 0 && (
-                    <motion.span key={user.unread} className="count" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: "spring", stiffness: 600, damping: 15 }}>
-                      {user.unread > 99 ? "99+" : user.unread}
+                  {unread > 0 && (
+                    <motion.span key={unread} className="count" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: "spring", stiffness: 600, damping: 15 }}>
+                      {unread > 99 ? "99+" : unread}
                     </motion.span>
                   )}
                 </AnimatePresence>
               </Link>
             )}
             {user ? (
-              <AccountMenu user={user} />
+              <AccountMenu user={user} unread={unread} />
             ) : (
               <>
                 <Link href="/login" className="btn btn-sm btn-ghost hide-sm">
