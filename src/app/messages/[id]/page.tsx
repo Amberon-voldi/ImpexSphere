@@ -31,6 +31,8 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="thread">
+      {/* Phones: the details panel opens over the chat (pure CSS toggle). */}
+      <input type="checkbox" id="thread-details" className="td-toggle" aria-hidden tabIndex={-1} />
       <div className="thread-head">
         <Link href="/messages" className="icon-btn thread-back" aria-label="Back to inbox">
           <Icon name="arrow" size={16} className="flip" />
@@ -39,6 +41,10 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
           <h2>{t.subject}</h2>
           <span className="muted">With {others}</span>
         </div>
+        <label htmlFor="thread-details" className="btn btn-sm td-btn">
+          <span className="td-open">Details{t.offers.length ? ` · ${t.offers.length} offer${t.offers.length > 1 ? "s" : ""}` : ""}</span>
+          <span className="td-close">Back to chat</span>
+        </label>
       </div>
       <div className="thread-body">
         <Conversation

@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
+import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { CardListing } from "@/lib/types";
 import CommandPalette from "./CommandPalette";
@@ -20,6 +21,8 @@ type Ctx = {
   palette: boolean;
   setPalette: (v: boolean) => void;
   toast: (msg: string) => void;
+  /** Unread messages for the signed-in user (0 when signed out). */
+  unread: number;
 };
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -31,8 +34,31 @@ export const useApp = () => {
 
 const KEY = "impexsphere.shortlist.v1";
 
-export default function Providers({ children }: { children: ReactNode }) {
+export default function Providers({ children, signedIn = false }: { children: ReactNode; signedIn?: boolean }) {
   const [items, setItems] = useState<ShortItem[]>([]);
+  const [unread, setUnread] = useState(0);
+  const pathname = usePathname();
+
+  // Unread count: loads after the page (never delays rendering), refreshes on
+  // navigation and every 45s while the tab is visible.
+  useEffect(() => {
+    if (!signedIn) return;
+    let alive = true;
+    const load = () =>
+      document.visibilityState === "visible" &&
+      fetch("/api/unread", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => alive && d && setUnread(d.unread))
+        .catch(() => {});
+    load();
+    const t = setInterval(load, 45_000);
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      alive = false;
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, [signedIn, pathname]);
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
   const [toasts, setToasts] = useState<{ id: number; msg: string }[]>([]);
@@ -79,9 +105,10 @@ export default function Providers({ children }: { children: ReactNode }) {
       palette,
       setPalette,
       toast,
+      unread,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [items, drawer, palette, toast],
+    [items, drawer, palette, toast, unread],
   );
 
   useEffect(() => {

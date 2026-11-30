@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter, JetBrains_Mono } from "next/font/google";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import MobileTabBar from "@/components/MobileTabBar";
 import Providers from "@/components/Providers";
 import { Ambient, ScrollProgress } from "@/components/fx";
 import { getCurrentUser } from "@/lib/auth";
@@ -16,11 +17,12 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL ?? "https://impexsphere.com"),
   title: { default: `${site.name} — India's verified spice & commodity marketplace`, template: `%s · ${site.name}` },
   description: site.description,
-  icons: { icon: "/favicon.svg" },
+  icons: { icon: "/favicon.svg", apple: "/pwa-icon/180" },
+  appleWebApp: { capable: true, title: "ImpexSphere", statusBarStyle: "black-translucent" },
   openGraph: { title: site.name, description: site.description, siteName: site.name, type: "website" },
 };
 
-export const viewport: Viewport = { themeColor: "#050a17" };
+export const viewport: Viewport = { themeColor: "#050a17", viewportFit: "cover" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const u = await getCurrentUser();
@@ -28,12 +30,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${inter.variable} ${fraunces.variable} ${mono.variable}`}>
       <body>
-        <Providers>
+        <Providers signedIn={!!u}>
           <Ambient />
           <ScrollProgress />
           <Header user={headerUser} />
           <main>{children}</main>
           <Footer />
+          {headerUser && <MobileTabBar user={headerUser} />}
         </Providers>
       </body>
     </html>

@@ -81,24 +81,11 @@ function AccountMenu({ user, unread }: { user: NonNullable<HeaderUser>; unread: 
 
 export default function Header({ user }: { user: HeaderUser }) {
   const pathname = usePathname();
-  const { items, setDrawer, setPalette } = useApp();
+  const { items, setDrawer, setPalette, unread } = useApp();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   const { scrollY } = useScroll();
-  // Unread count loads after the page, so it never delays rendering.
-  const [unread, setUnread] = useState(0);
-  useEffect(() => {
-    if (!user) return;
-    let alive = true;
-    fetch("/api/unread", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => alive && d && setUnread(d.unread))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [user, pathname]);
   useMotionValueEvent(scrollY, "change", (y) => setScrolled(y > 20));
   useEffect(() => setOpen(false), [pathname]);
 

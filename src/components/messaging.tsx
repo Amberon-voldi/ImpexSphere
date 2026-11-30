@@ -114,6 +114,8 @@ export function Conversation({
   const [msgs, setMsgs] = useState<(ThreadMessage & { pending?: boolean; failed?: boolean })[]>(initial);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
+  const [touch, setTouch] = useState(false);
+  useEffect(() => setTouch(window.matchMedia("(pointer: coarse)").matches), []);
   const [, startTransition] = useTransition();
   const endRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -237,12 +239,14 @@ export function Conversation({
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              // Desktop: Enter sends. Phones: Enter is a new line and the button sends (like WhatsApp).
+              if (!touch && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 send();
               }
             }}
-            placeholder="Write a message… (Enter to send, Shift+Enter for a new line)"
+            placeholder={touch ? "Message" : "Write a message… (Enter to send, Shift+Enter for a new line)"}
+            enterKeyHint={touch ? "enter" : "send"}
             rows={1}
             maxLength={5000}
             aria-label="Message"
