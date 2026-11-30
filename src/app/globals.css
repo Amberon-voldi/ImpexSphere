@@ -954,3 +954,28 @@ img.art { width: 100%; height: 100%; object-fit: cover; display: block; user-sel
 @media (max-width: 1160px) {
   .nav a { padding: 8px 8px; font-size: 0.88rem; }
 }
+
+/* Mobile header: logo, search and menu only; the rest lives in the menu */
+@media (max-width: 960px) {
+  .mobile-nav { max-height: calc(100svh - 96px); overflow-y: auto; overscroll-behavior: contain; }
+  .mobile-nav a[aria-current="page"] { background: var(--panel-2); color: var(--gold-2); }
+  .mobile-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; padding-top: 10px; border-top: 1px solid var(--line); }
+  .mobile-quick a, .mobile-quick button { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 0.95rem; font-weight: 600; }
+  .mobile-quick em { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--gold); color: #1b1305; font-size: 0.72rem; font-weight: 800; display: grid; place-items: center; }
+  .mobile-account { display: flex; flex-direction: column; gap: 2px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .mobile-account .acct-who { padding: 4px 16px 10px; border: 0; margin: 0; }
+  .mobile-account a, .mobile-account button { display: block; width: 100%; text-align: left; padding: 12px 16px; border-radius: 12px; font-size: 1rem; font-weight: 600; background: none; border: 0; color: var(--ink-2); }
+  .mobile-account a:hover, .mobile-account button:hover { background: var(--panel-2); color: var(--ink); }
+  .mobile-auth { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .mobile-auth .btn { padding: 12px; font-size: 0.95rem; }
+}
+@media (max-width: 600px) {
+  .header-actions { gap: 6px; }
+  .header-actions .icon-btn, .kbd-btn { width: 40px !important; height: 40px !important; }
+  .header-bar { gap: 10px; }
+}
+@media (max-width: 360px) {
+  .logo { font-size: 1.02rem; }
+  .header-bar { padding-left: 12px; }
+}
+@media (max-width: 960px) { .mobile-nav > div:not([class]) > a { display: block; } }

@@ -133,7 +133,7 @@ export default function Header({ user }: { user: HeaderUser }) {
               <span className="label">Search marketplace</span>
               <kbd>⌘K</kbd>
             </button>
-            <button className="icon-btn" onClick={() => setDrawer(true)} aria-label={`Shortlist, ${items.length} saved`}>
+            <button className="icon-btn hide-sm" onClick={() => setDrawer(true)} aria-label={`Shortlist, ${items.length} saved`}>
               <Icon name="heart" />
               <AnimatePresence>
                 {items.length > 0 && (
@@ -151,7 +151,7 @@ export default function Header({ user }: { user: HeaderUser }) {
               </AnimatePresence>
             </button>
             {user && (
-              <Link href="/messages" className="icon-btn" aria-label={`Messages${unread ? `, ${unread} unread` : ""}`}>
+              <Link href="/messages" className="icon-btn hide-sm" aria-label={`Messages${unread ? `, ${unread} unread` : ""}`}>
                 <Icon name="sparkle" />
                 <AnimatePresence>
                   {unread > 0 && (
@@ -163,7 +163,9 @@ export default function Header({ user }: { user: HeaderUser }) {
               </Link>
             )}
             {user ? (
-              <AccountMenu user={user} unread={unread} />
+              <span className="hide-sm">
+                <AccountMenu user={user} unread={unread} />
+              </span>
             ) : (
               <>
                 <Link href="/login" className="btn btn-sm btn-ghost hide-sm">
@@ -190,26 +192,56 @@ export default function Header({ user }: { user: HeaderUser }) {
             exit={{ opacity: 0, y: -10, scale: 0.98 }}
             aria-label="Mobile"
           >
-            {[
-              ...nav,
-              { href: "/rfq#post", label: "Post a buying request" },
-              ...(user
-                ? [
-                    ...(user.role === "admin" ? [{ href: "/admin", label: "Admin console" }] : []),
-                    ...(user.hasSupplier ? [{ href: "/dashboard", label: "Supplier dashboard" }] : []),
-                    { href: "/account", label: "Your account" },
-                  ]
-                : [
-                    { href: "/login", label: "Sign in" },
-                    { href: "/signup", label: "Create an account" },
-                  ]),
-            ].map((item, i) => (
-              <motion.div key={item.href} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.04 * i }}>
-                <Link href={item.href} onClick={() => setOpen(false)} style={{ display: "block" }}>
+            {nav.map((item, i) => (
+              <motion.div key={item.href} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.03 * i }}>
+                <Link href={item.href} onClick={() => setOpen(false)} aria-current={current === item.href ? "page" : undefined}>
                   {item.label}
                 </Link>
               </motion.div>
             ))}
+            <div className="mobile-quick">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  setDrawer(true);
+                }}
+              >
+                <Icon name="heart" size={17} /> Shortlist {items.length > 0 && <em>{items.length}</em>}
+              </button>
+              {user ? (
+                <Link href="/messages" onClick={() => setOpen(false)}>
+                  <Icon name="sparkle" size={17} /> Messages {unread > 0 && <em>{unread > 99 ? "99+" : unread}</em>}
+                </Link>
+              ) : (
+                <Link href="/rfq#post" onClick={() => setOpen(false)}>
+                  <Icon name="plus" size={17} /> Post a request
+                </Link>
+              )}
+            </div>
+            {user ? (
+              <div className="mobile-account">
+                <div className="acct-who">
+                  <b>{user.name}</b>
+                  <span>{user.email}</span>
+                </div>
+                {user.role === "admin" && (
+                  <Link href="/admin" onClick={() => setOpen(false)}>Admin console</Link>
+                )}
+                {user.hasSupplier && (
+                  <Link href="/dashboard" onClick={() => setOpen(false)}>Supplier dashboard</Link>
+                )}
+                <Link href="/account" onClick={() => setOpen(false)}>Account &amp; requests</Link>
+                <form action={signOut}>
+                  <button type="submit">Sign out</button>
+                </form>
+              </div>
+            ) : (
+              <div className="mobile-auth">
+                <Link href="/login" className="btn btn-block" onClick={() => setOpen(false)}>Sign in</Link>
+                <Link href="/signup" className="btn btn-gold btn-block" onClick={() => setOpen(false)}>Join free</Link>
+              </div>
+            )}
           </motion.nav>
         )}
       </AnimatePresence>
