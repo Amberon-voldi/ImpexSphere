@@ -52,7 +52,7 @@ export default async function Home() {
               <SplitWords text="Source India's" />
               <span className="line">
                 <span className="serif gold-text">
-                  <RotatingWord words={["turmeric", "chillies", "cumin", "cardamom", "pepper", "coriander"]} />
+                  <RotatingWord words={["turmeric", "cashews", "chillies", "raisins", "cumin", "makhana", "cardamom", "walnuts", "pepper"]} />
                 </span>
               </span>
               <SplitWords text="verified end to end." delay={0.25} />

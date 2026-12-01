@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
-import { destinations, incoterms } from "@/lib/content";
+import { categoryGroups, destinations, incoterms } from "@/lib/content";
 import type { CategoryInfo } from "@/lib/types";
 import Icon from "./Icon";
 import { Success } from "./forms";
@@ -118,24 +118,33 @@ export default function RfqWizard({
 
             {step === 0 && (
               <>
-                <div className="choice-grid">
-                  {categories.map((c) => (
-                    <button
-                      type="button"
-                      key={c.slug}
-                      className="choice"
-                      aria-pressed={d.category === c.slug}
-                      style={{ ["--c" as string]: c.hue }}
-                      onClick={() => {
-                        set("category", d.category === c.slug ? "" : c.slug);
-                        if (!d.commodity) set("commodity", c.name);
-                      }}
-                    >
-                      <span className="sw" />
-                      {c.name}
-                    </button>
-                  ))}
-                </div>
+                {categoryGroups.map((g) => {
+                  const inGroup = categories.filter((c) => (c.group ?? "spices") === g.key);
+                  if (!inGroup.length) return null;
+                  return (
+                    <div key={g.key} className="choice-group">
+                      <span className="choice-group-label">{g.label}</span>
+                      <div className="choice-grid">
+                        {inGroup.map((c) => (
+                          <button
+                            type="button"
+                            key={c.slug}
+                            className="choice"
+                            aria-pressed={d.category === c.slug}
+                            style={{ ["--c" as string]: c.hue }}
+                            onClick={() => {
+                              set("category", d.category === c.slug ? "" : c.slug);
+                              if (!d.commodity) set("commodity", c.name);
+                            }}
+                          >
+                            <span className="sw" />
+                            {c.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
                 {input("commodity", "Commodity & grade", { placeholder: "e.g. Turmeric fingers, 3% curcumin" })}
                 <div className="field">
                   <label htmlFor="rfq-specs">

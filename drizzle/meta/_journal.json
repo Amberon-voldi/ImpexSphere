@@ -43,6 +43,13 @@
       "when": 1796110336455,
       "tag": "0005_approve_existing",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796111420912,
+      "tag": "0006_dry_fruits",
+      "breakpoints": true
     }
   ]
 }

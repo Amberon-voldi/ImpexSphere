@@ -106,7 +106,10 @@ export async function supplierStats(supplierId: string) {
 }
 
 export async function allCategories() {
-  return getDb().select({ slug: categories.slug, name: categories.name, hue: categories.hue }).from(categories).orderBy(asc(categories.sortOrder));
+  return getDb()
+    .select({ slug: categories.slug, name: categories.name, hue: categories.hue, group: categories.group })
+    .from(categories)
+    .orderBy(asc(categories.sortOrder));
 }
 
 export async function getSupplierRow(id: string) {

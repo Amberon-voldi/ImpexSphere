@@ -1063,3 +1063,7 @@ html { -webkit-tap-highlight-color: transparent; }
   .thread-side { display: none; position: absolute; inset: 0; z-index: 5; overflow-y: auto; max-height: none; border: 0; background: var(--bg-2); padding: 12px; }
   .td-toggle:checked ~ .thread-body .thread-side { display: flex; }
 }
+
+/* Grouped category pickers (Spices & seeds / Dry fruits & nuts) */
+.choice-group + .choice-group { margin-top: 14px; }
+.choice-group-label { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 2px 0 8px; }

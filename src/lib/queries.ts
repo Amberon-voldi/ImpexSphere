@@ -93,6 +93,7 @@ async function getCategoriesUncached(): Promise<CategoryInfo[]> {
     .select({
       slug: categories.slug,
       name: categories.name,
+      group: categories.group,
       blurb: categories.blurb,
       hue: categories.hue,
       shape: categories.shape,

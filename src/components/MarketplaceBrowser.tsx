@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { categoryGroups } from "@/lib/content";
 import { inr, levelLabel } from "@/lib/format";
 import type { CardListing, CategoryInfo, Level } from "@/lib/types";
 import Icon from "./Icon";
@@ -111,16 +112,24 @@ export default function MarketplaceBrowser({ listings, categories }: { listings:
         </button>
       </div>
       <div>
-        <h4>Category</h4>
-        <div className="filter-list">
-          {categories.filter((c) => c.count > 0).map((c) => (
-            <button key={c.slug} className="filter-opt" aria-pressed={cats.includes(c.slug)} style={{ ["--c" as string]: c.hue }} onClick={() => toggle(cats, c.slug, setCats)}>
-              <span className="box">{cats.includes(c.slug) && <Icon name="check" size={11} stroke={3} />}</span>
-              {c.name}
-              <span className="n">{c.count}</span>
-            </button>
-          ))}
-        </div>
+        {categoryGroups.map((g) => {
+          const inGroup = categories.filter((c) => c.count > 0 && (c.group ?? "spices") === g.key);
+          if (!inGroup.length) return null;
+          return (
+            <div key={g.key} style={{ marginBottom: 12 }}>
+              <h4>{g.label}</h4>
+              <div className="filter-list">
+                {inGroup.map((c) => (
+                  <button key={c.slug} className="filter-opt" aria-pressed={cats.includes(c.slug)} style={{ ["--c" as string]: c.hue }} onClick={() => toggle(cats, c.slug, setCats)}>
+                    <span className="box">{cats.includes(c.slug) && <Icon name="check" size={11} stroke={3} />}</span>
+                    {c.name}
+                    <span className="n">{c.count}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </div>
       <div>
         <h4>Max price</h4>

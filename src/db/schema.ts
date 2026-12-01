@@ -44,8 +44,10 @@ export const categories = impex.table("categories", {
   blurb: text("blurb").notNull().default(""),
   /** Hex colour used for the category's art and accents. */
   hue: text("hue").notNull().default("#c9a55a"),
-  /** Shape used by the generated commodity art: finger | pod | seed | round | leaf. */
+  /** Shape used by the generated commodity art (see src/lib/art.ts). */
   shape: text("shape").notNull().default("seed"),
+  /** Which section the category belongs to: "spices" or "dry_fruits". */
+  group: text("category_group").notNull().default("spices"),
   sortOrder: integer("sort_order").notNull().default(0),
   ...timestamps,
 });

@@ -4,12 +4,12 @@ import { AnimatePresence, motion, Reorder, useDragControls } from "motion/react"
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { quickUpdateListing, saveListing, updateCompany } from "@/app/actions/supplier";
-import { incoterms as INCOTERMS } from "@/lib/content";
+import { categoryGroups, incoterms as INCOTERMS, specTemplates } from "@/lib/content";
 import { inr, qty } from "@/lib/format";
 import Icon from "./Icon";
 import { FormMessage, SubmitButton } from "./ui";
 
-type Cat = { slug: string; name: string; hue: string };
+type Cat = { slug: string; name: string; hue: string; group?: string };
 
 export type EditableListing = {
   id?: string;
@@ -50,6 +50,15 @@ export function ListingEditor({ listing, categories, approved }: { listing: Edit
   const [cat, setCat] = useState(v?.category ?? listing.category ?? "");
   const [status, setStatus] = useState(v?.status ?? listing.status ?? "active");
   const hue = categories.find((c) => c.slug === cat)?.hue ?? "var(--gold)";
+  // On a new listing, choosing a category suggests its usual spec rows
+  // (only while the spec values are still empty, so nothing typed is lost).
+  const pickCategory = (slug: string) => {
+    setCat(slug);
+    const template = specTemplates[slug];
+    if (!listing.id && template && specs.every((x) => !x.v.trim())) {
+      setSpecs(template.map(([k, hint]) => ({ id: nextId.current++, k, v: "", hint })));
+    }
+  };
 
   return (
     <form action={action} className="editor">
@@ -64,14 +73,23 @@ export function ListingEditor({ listing, categories, approved }: { listing: Edit
           <div className="field">
             <label>Category</label>
             <input type="hidden" name="category" value={cat} />
-            <div className="choice-grid">
-              {categories.map((c) => (
-                <button type="button" key={c.slug} className="choice" aria-pressed={cat === c.slug} style={{ ["--c" as string]: c.hue }} onClick={() => setCat(c.slug)}>
-                  <span className="sw" />
-                  {c.name}
-                </button>
-              ))}
-            </div>
+            {categoryGroups.map((g) => {
+              const inGroup = categories.filter((c) => (c.group ?? "spices") === g.key);
+              if (!inGroup.length) return null;
+              return (
+                <div key={g.key} className="choice-group">
+                  <span className="choice-group-label">{g.label}</span>
+                  <div className="choice-grid">
+                    {inGroup.map((c) => (
+                      <button type="button" key={c.slug} className="choice" aria-pressed={cat === c.slug} style={{ ["--c" as string]: c.hue }} onClick={() => pickCategory(c.slug)}>
+                        <span className="sw" />
+                        {c.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
           </div>
           <div className="form-row">
             <div className="field">
@@ -86,11 +104,11 @@ export function ListingEditor({ listing, categories, approved }: { listing: Edit
           <div className="form-row">
             <div className="field">
               <label htmlFor="l-variety">Variety <span className="opt">(optional)</span></label>
-              <input id="l-variety" name="variety" defaultValue={v?.variety ?? listing.variety ?? ""} placeholder="e.g. Teja, Rajapuri" />
+              <input id="l-variety" name="variety" defaultValue={v?.variety ?? listing.variety ?? ""} placeholder="e.g. Teja chilli, Kashmiri walnut" />
             </div>
             <div className="field">
               <label htmlFor="l-grade">Grade <span className="opt">(optional)</span></label>
-              <input id="l-grade" name="grade" defaultValue={v?.grade ?? listing.grade ?? ""} placeholder="e.g. Europe quality 99%" />
+              <input id="l-grade" name="grade" defaultValue={v?.grade ?? listing.grade ?? ""} placeholder="e.g. Europe quality 99%, W240" />
             </div>
           </div>
           <div className="field">
@@ -209,7 +227,7 @@ export function ListingEditor({ listing, categories, approved }: { listing: Edit
   );
 }
 
-type Spec = { id: number; k: string; v: string };
+type Spec = { id: number; k: string; v: string; hint?: string };
 
 function SpecRow({ row, onChange, onRemove }: { row: Spec; onChange: (k: string, v: string) => void; onRemove: () => void }) {
   const controls = useDragControls();
@@ -217,7 +235,7 @@ function SpecRow({ row, onChange, onRemove }: { row: Spec; onChange: (k: string,
     <Reorder.Item value={row} dragListener={false} dragControls={controls} className="spec-row" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}>
       <span className="grip" onPointerDown={(e) => controls.start(e)} aria-hidden>⋮⋮</span>
       <input name="specKey" placeholder="e.g. Moisture" value={row.k} onChange={(e) => onChange(e.target.value, row.v)} aria-label="Spec name" />
-      <input name="specValue" placeholder="e.g. ≤ 10%" value={row.v} onChange={(e) => onChange(row.k, e.target.value)} aria-label="Spec value" />
+      <input name="specValue" placeholder={row.hint ?? "e.g. ≤ 10%"} value={row.v} onChange={(e) => onChange(row.k, e.target.value)} aria-label="Spec value" />
       <button type="button" className="icon-btn" style={{ width: 34, height: 34 }} onClick={onRemove} aria-label="Remove row">
         <Icon name="close" size={14} />
       </button>

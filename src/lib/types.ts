@@ -27,6 +27,7 @@ export type CardListing = {
 export type CategoryInfo = {
   slug: string;
   name: string;
+  group: string;
   blurb: string;
   hue: string;
   shape: string;
