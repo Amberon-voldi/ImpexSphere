@@ -35,6 +35,25 @@ export async function GET() {
     out.migrationsApplied = exists ? Number((await sql`select count(*)::int as n from impexsphere.__migrations`)[0].n) : 0;
     const tables = await sql`select table_name from information_schema.tables where table_schema = 'impexsphere' order by 1`;
     out.tables = tables.map((t) => t.table_name);
+    // Aggregate counts only (no names or emails), to check data from outside.
+    if (out.tables && (out.tables as string[]).includes("users")) {
+      const [c] = await sql`
+        select
+          (select count(*)::int from impexsphere.users) as users,
+          (select count(*)::int from impexsphere.users where role = 'admin') as admins,
+          (select count(*)::int from impexsphere.users where role = 'supplier') as supplier_accounts,
+          (select count(*)::int from impexsphere.users where role = 'buyer') as buyer_accounts,
+          (select count(*)::int from impexsphere.users where disabled) as disabled_accounts,
+          (select count(*)::int from impexsphere.users where email_verified_at is null) as unconfirmed_emails,
+          (select count(*)::int from impexsphere.suppliers where status = 'approved') as suppliers_approved,
+          (select count(*)::int from impexsphere.suppliers where status = 'pending') as suppliers_pending,
+          (select count(*)::int from impexsphere.suppliers where status = 'suspended') as suppliers_suspended,
+          (select count(*)::int from impexsphere.listings where status = 'active') as listings_active,
+          (select count(*)::int from impexsphere.categories) as categories,
+          (select count(*)::int from impexsphere.rfqs where status = 'pending') as rfqs_pending,
+          (select count(*)::int from impexsphere.rfqs where status = 'open') as rfqs_open`;
+      out.counts = c;
+    }
   } catch (err) {
     const e = err as { code?: string; message?: string };
     out.database = `error: ${e.code ?? ""} ${(e.message ?? String(err)).replace(/postgres(ql)?:\/\/\S+/gi, "[url]")}`.slice(0, 300);

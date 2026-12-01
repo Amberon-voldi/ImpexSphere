@@ -18,6 +18,15 @@ async function run() {
       migrationsTable: "__migrations",
     });
     console.log("[migrate] database is up to date");
+    // Accounts whose email is in ADMIN_EMAILS become admins, even if they
+    // signed up before the setting existed.
+    const admins = (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+    if (admins.length) {
+      const promoted = await sql`
+        update impexsphere.users set role = 'admin', updated_at = now()
+        where lower(email) in ${sql(admins)} and role <> 'admin'`;
+      if (promoted.count) console.log(`[migrate] promoted ${promoted.count} account(s) from ADMIN_EMAILS to admin`);
+    }
     setMigrationStatus({ ok: true, at: new Date().toISOString() });
   } catch (err) {
     console.error("[migrate] FAILED — run `npm run db:migrate` manually", err);
