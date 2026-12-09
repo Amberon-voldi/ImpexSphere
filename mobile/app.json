@@ -49,6 +49,17 @@
     "scheme": "impexsphere",
     "backgroundColor": "#050a17",
     "description": "India's verified spice & commodity marketplace by SP International: live prices, quotes, buying requests and offers.",
-    "primaryColor": "#d9b56b"
+    "primaryColor": "#d9b56b",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "4f45e245-e3e6-4d9f-a5ff-4e1f64ce1087"
+      }
+    },
+    "owner": "ambi_irl"
   }
 }

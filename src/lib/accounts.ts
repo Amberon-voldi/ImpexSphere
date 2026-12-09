@@ -1,8 +1,9 @@
 import "server-only";
-import { eq } from "drizzle-orm";
-import { getDb, suppliers, users } from "@/db";
+import { and, eq, inArray, ne, or, sql } from "drizzle-orm";
+import { authAttempts, enquiries, getDb, rfqs, suppliers, users } from "@/db";
 import { hashPassword, isAdminEmail, issueToken, passwordProblem, recordAttempt, requestMeta, siteUrl, tooManyAttempts, verifyPassword } from "@/lib/auth";
 import { actionEmail, sendEmail } from "@/lib/email";
+import { refreshMarket } from "@/lib/queries";
 import { EMAIL_RE } from "@/lib/validate";
 import { slugify, uniqueSlug } from "@/lib/slug";
 
@@ -117,3 +118,70 @@ export async function authenticate(f: FormData): Promise<AuthResult> {
   return { userId: u.id, role: u.role, email };
 }
 
+
+/**
+ * Permanently deletes an account (Google Play and App Store require this).
+ *
+ * - The account, its sessions, sign-in tokens, read markers and alerts are deleted.
+ * - Name, email, phone, IP address and device details on the person's buying requests
+ *   and enquiries (also ones sent while signed out with the same email) are erased;
+ *   their open buying requests are closed.
+ * - Messages they wrote stay in conversations, no longer linked to them, so the other
+ *   side's record makes sense.
+ * - A supplier company with no other accounts is hidden from the marketplace (suspended)
+ *   and its trade email removed. Company records are kept for trade and tax records.
+ *
+ * Admin accounts can't delete themselves, so the trade desk can't be locked out by accident.
+ */
+export async function deleteAccount(userId: string, password: string): Promise<{ error: string } | { ok: true }> {
+  const [u] = await getDb()
+    .select({ id: users.id, email: users.email, hash: users.passwordHash, role: users.role, supplierId: users.supplierId })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!u) return { error: "Account not found." };
+  if (await tooManyAttempts("delete", u.id, 5, 15)) return { error: "Too many attempts. Please wait 15 minutes and try again." };
+  if (!(await verifyPassword(password, u.hash))) {
+    await recordAttempt("delete", u.id, false);
+    return { error: "That password is incorrect." };
+  }
+  if (u.role === "admin") return { error: "Admin accounts can't be deleted here. Remove the email from ADMIN_EMAILS and ask another admin." };
+
+  await getDb().transaction(async (tx) => {
+    const now = new Date();
+    await tx
+      .update(rfqs)
+      .set({
+        buyerName: "Deleted account",
+        buyerCompany: "",
+        buyerEmail: "",
+        buyerPhone: null,
+        ip: null,
+        userAgent: null,
+        status: sql`case when ${rfqs.status} in ('pending', 'open') then 'closed'::impexsphere.rfq_status else ${rfqs.status} end`,
+        updatedAt: now,
+      })
+      .where(or(eq(rfqs.userId, u.id), eq(rfqs.buyerEmail, u.email)));
+    await tx
+      .update(enquiries)
+      .set({ name: "Deleted account", company: "", email: "", phone: null, ip: null, userAgent: null, updatedAt: now })
+      .where(or(eq(enquiries.userId, u.id), eq(enquiries.email, u.email)));
+
+    if (u.supplierId) {
+      const others = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(and(eq(users.supplierId, u.supplierId), ne(users.id, u.id)))
+        .limit(1);
+      if (!others.length)
+        await tx.update(suppliers).set({ status: "suspended", contactEmail: null, updatedAt: now }).where(eq(suppliers.id, u.supplierId));
+    }
+
+    await tx.delete(authAttempts).where(inArray(authAttempts.key, [u.email, u.id]));
+    // Cascades to sessions, auth tokens, read markers and alerts; links elsewhere become null.
+    await tx.delete(users).where(eq(users.id, u.id));
+  });
+  // Their requests or company may have been on public pages.
+  refreshMarket();
+  return { ok: true };
+}

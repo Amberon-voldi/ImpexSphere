@@ -29,6 +29,7 @@ export default function AccountScreen() {
           <LinkRow icon="business-outline" label="Sell on ImpexSphere" onPress={() => router.push("/sell")} />
           <LinkRow icon="information-circle-outline" label="About us" onPress={() => router.push("/about")} />
           <LinkRow icon="mail-outline" label="Contact the trade desk" onPress={() => router.push("/contact")} />
+          <LinkRow icon="shield-outline" label="Privacy policy" onPress={() => Linking.openURL(webUrl("/privacy"))} />
         </View>
       </View>
     );
@@ -142,6 +143,8 @@ export default function AccountScreen() {
         <LinkRow icon="information-circle-outline" label="About us" onPress={() => router.push("/about")} />
         <LinkRow icon="mail-outline" label="Contact the trade desk" onPress={() => router.push("/contact")} />
         <LinkRow icon="globe-outline" label="Open the website" onPress={() => Linking.openURL(webUrl("/"))} />
+        <LinkRow icon="shield-outline" label="Privacy policy" onPress={() => Linking.openURL(webUrl("/privacy"))} />
+        <LinkRow icon="trash-outline" label="Delete account" onPress={() => router.push("/delete-account")} />
       </View>
       <Button
         title="Sign out"

@@ -544,6 +544,10 @@ button.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); bor
 /* Prose */
 .prose { max-width: 720px; }
 .prose p { color: var(--ink-2); font-size: 1.05rem; }
+.legal h2 { font-size: 1.4rem; margin: 34px 0 10px; }
+.legal ul { color: var(--ink-2); padding-left: 1.2em; display: grid; gap: 8px; margin: 0 0 14px; }
+.legal li { line-height: 1.6; }
+.legal b { color: var(--ink); }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; align-items: start; }
 .panel { padding: 30px; }
 .checklist { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }

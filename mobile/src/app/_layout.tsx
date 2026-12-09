@@ -50,6 +50,7 @@ export default function RootLayout() {
             <Stack.Screen name="search" options={{ presentation: "modal", title: "Search" }} />
             <Stack.Screen name="contact" options={{ presentation: "modal", title: "Contact the trade desk" }} />
             <Stack.Screen name="rfq/respond" options={{ presentation: "modal", title: "Send your details" }} />
+            <Stack.Screen name="delete-account" options={{ presentation: "modal", title: "Delete account" }} />
           </Stack>
           <SplashGate />
         </AuthProvider>

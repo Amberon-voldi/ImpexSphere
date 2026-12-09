@@ -3,7 +3,7 @@
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { getDb, sessions, users } from "@/db";
-import { authenticate, registerUser, sendVerification } from "@/lib/accounts";
+import { authenticate, deleteAccount as removeAccount, registerUser, sendVerification } from "@/lib/accounts";
 import {
   consumeToken,
   createSession,
@@ -119,4 +119,14 @@ export async function changePassword(_: FormState, f: FormData): Promise<FormSta
   await getDb().update(users).set({ passwordHash: await hashPassword(next), updatedAt: new Date() }).where(eq(users.id, user.id));
   await destroyOtherSessions(user.id);
   return { ok: "Password changed. Other devices have been signed out." };
+}
+
+/** Deletes the signed-in account after checking the password (see deleteAccount in lib/accounts). */
+export async function deleteAccount(_: FormState, f: FormData): Promise<FormState> {
+  const user = await requireUser(undefined, "/delete-account");
+  if (str(f, "confirm", 20).toUpperCase() !== "DELETE") return { error: "Type DELETE to confirm." };
+  const r = await removeAccount(user.id, String(f.get("password") ?? ""));
+  if ("error" in r) return r;
+  await destroySession();
+  redirect("/delete-account?done=1");
 }

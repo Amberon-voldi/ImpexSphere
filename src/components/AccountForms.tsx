@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { changePassword, resendVerification, signOut, updateProfile } from "@/app/actions/auth";
+import { changePassword, deleteAccount, resendVerification, signOut, updateProfile } from "@/app/actions/auth";
 import { FormMessage, PasswordField, SubmitButton } from "./ui";
 
 export function ProfileForm({ name, phone, email }: { name: string; phone: string | null; email: string }) {
@@ -56,6 +56,21 @@ export function SignOutButton({ className = "btn btn-sm btn-ghost" }: { classNam
   return (
     <form action={signOut}>
       <button className={className} type="submit">Sign out</button>
+    </form>
+  );
+}
+
+export function DeleteAccountForm() {
+  const [state, action] = useActionState(deleteAccount, undefined);
+  return (
+    <form action={action} className="form">
+      <PasswordField label="Your password" autoComplete="current-password" />
+      <div className="field">
+        <label htmlFor="d-confirm">Type DELETE to confirm</label>
+        <input id="d-confirm" name="confirm" required autoComplete="off" autoCapitalize="characters" spellCheck={false} />
+      </div>
+      <FormMessage state={state} />
+      <SubmitButton className="btn danger" pendingText="Deleting…">Delete my account permanently</SubmitButton>
     </form>
   );
 }

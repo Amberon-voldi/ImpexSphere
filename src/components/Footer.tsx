@@ -35,6 +35,8 @@ export default function Footer() {
             <ul>
               <li><Link href="/about">About</Link></li>
               <li><Link href="/contact">Contact</Link></li>
+              <li><Link href="/privacy">Privacy policy</Link></li>
+              <li><Link href="/delete-account">Delete your account</Link></li>
               <li><a href={site.companyUrl} target="_blank" rel="noopener noreferrer">{site.company}</a></li>
             </ul>
           </div>

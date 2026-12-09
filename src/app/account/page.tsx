@@ -154,6 +154,11 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             <h2>Password</h2>
             <PasswordForm />
           </div>
+          <div className="card panel">
+            <h2>Delete account</h2>
+            <p className="muted">Permanently delete your account and erase your personal details from your requests.</p>
+            <Link href="/delete-account" className="btn btn-sm danger">Delete my account</Link>
+          </div>
         </div>
       </div>
     </section>
