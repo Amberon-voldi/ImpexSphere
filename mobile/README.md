@@ -47,7 +47,12 @@ EXPO_PUBLIC_API_URL=https://your-impexsphere-domain.com
 
 ## Build for the stores
 
-Use EAS Build (`npx eas-cli@latest build`). Run `npx eas-cli@latest build:configure` once to create `eas.json`, and set `EXPO_PUBLIC_API_URL` for each build profile. The bundle id / package is `com.spinternational.impexsphere` (in `app.json`).
+Use EAS Build. `eas.json` has two profiles, both pointed at the live site (`https://impexsphere.com`):
+
+- `npx eas-cli@latest build --profile preview` makes an internal test build (an installable APK on Android, ad-hoc on iOS).
+- `npx eas-cli@latest build --profile production` makes store builds; the build number goes up by itself. Then `npx eas-cli@latest submit`.
+
+The first run asks you to sign in to an Expo account and link the project, and sets up signing (Apple developer account / Android keystore). Release builds talk to `https://impexsphere.com` even without `eas.json`; only development uses the local dev server. The bundle id / package is `com.matiumtech.impexsphere` (in `app.json`).
 
 The app icon, Android adaptive icon layers, favicon and splash in `assets/` are the website's logo (`public/logo.png`) with IMPEX stacked over SPHERE: navy on white for the icon, light on navy for the splash. `logo-wide.png` and `logo-stacked.png` are the in-app versions.
 

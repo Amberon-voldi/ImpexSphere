@@ -1,12 +1,17 @@
 import Constants from "expo-constants";
 
+/** The live website. Release builds always talk to it unless EXPO_PUBLIC_API_URL says otherwise. */
+export const PRODUCTION_URL = "https://impexsphere.com";
+
 /**
- * Where the website (and its /api/m JSON API) lives. EXPO_PUBLIC_API_URL wins;
- * in development it falls back to the Next.js dev server on the machine running Metro.
+ * Where the website (and its /api/m JSON API) lives. EXPO_PUBLIC_API_URL wins.
+ * Otherwise, in development (Expo Go, dev builds) it's the Next.js dev server on the
+ * machine running Metro, and in release builds it's the live site, never a local address.
  */
 function baseUrl() {
   const env = process.env.EXPO_PUBLIC_API_URL;
   if (env) return env.replace(/\/$/, "");
+  if (!__DEV__) return PRODUCTION_URL;
   const host = Constants.expoConfig?.hostUri?.split(":")[0];
   return `http://${host ?? "localhost"}:3000`;
 }

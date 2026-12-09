@@ -8,7 +8,7 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.spinternational.impexsphere",
+      "bundleIdentifier": "com.matiumtech.impexsphere",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -21,7 +21,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.spinternational.impexsphere"
+      "package": "com.matiumtech.impexsphere"
     },
     "web": {
       "favicon": "./assets/favicon.png"
