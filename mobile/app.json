@@ -43,7 +43,8 @@
             "imageWidth": 180
           }
         }
-      ]
+      ],
+      "expo-image"
     ],
     "scheme": "impexsphere",
     "backgroundColor": "#050a17",

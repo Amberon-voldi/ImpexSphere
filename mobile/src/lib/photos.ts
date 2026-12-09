@@ -1,10 +1,9 @@
 /* Generated from Wikimedia Commons downloads (see README "Photos"). Do not edit by hand. */
-import type { ImageSourcePropType } from "react-native";
-
 export type PhotoCredit = { title: string; author: string; license: string; licenseUrl: string; source: string };
 
 /** Commodity photos per category slug (assets/commodities). */
-export const PHOTOS: Record<string, { src: ImageSourcePropType; credit: PhotoCredit }[]> = {
+/** `src` is a bundled asset (require). */
+export const PHOTOS: Record<string, { src: number; credit: PhotoCredit }[]> = {
   "almonds": [
     { src: require("../../assets/commodities/almonds-1.jpg"), credit: {"title": "Prunus brigantina nuts.jpg", "author": "Dbastia", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0", "source": "https://commons.wikimedia.org/wiki/File:Prunus_brigantina_nuts.jpg"} },
     { src: require("../../assets/commodities/almonds-2.jpg"), credit: {"title": "Liat Portal for Foodie Disorder - Raw almonds in a bowl.jpg", "author": "HaJunkiyada", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0", "source": "https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Raw_almonds_in_a_bowl.jpg"} },

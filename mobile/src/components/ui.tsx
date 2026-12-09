@@ -17,7 +17,9 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { colors, radius } from "@/lib/theme";
+import { haptic, PressableScale, Skeleton } from "./motion";
 
 export type IconName = ComponentProps<typeof Ionicons>["name"];
 export { Ionicons };
@@ -54,9 +56,9 @@ export function Screen({
 export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
   if (onPress)
     return (
-      <Pressable onPress={onPress} style={({ pressed }) => [s.card, pressed && { opacity: 0.85, borderColor: colors.line2 }, style]}>
+      <PressableScale onPress={onPress} accessibilityRole="button" style={[s.card, style]}>
         {children}
-      </Pressable>
+      </PressableScale>
     );
   return <View style={[s.card, style]}>{children}</View>;
 }
@@ -119,30 +121,36 @@ export function Button({
   style?: StyleProp<ViewStyle>;
 }) {
   const fg = variant === "gold" ? colors.onGold : variant === "danger" ? colors.down : colors.ink;
+  const off = disabled || loading;
+  const body = loading ? (
+    <ActivityIndicator color={fg} size="small" />
+  ) : (
+    <>
+      {icon && <Ionicons name={icon} size={small ? 15 : 18} color={fg} />}
+      <Text style={{ color: fg, fontWeight: "700", fontSize: small ? 13 : 15 }}>{title}</Text>
+    </>
+  );
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
+      accessibilityState={{ disabled: !!off, busy: !!loading }}
       onPress={onPress}
-      disabled={disabled || loading}
-      style={({ pressed }) => [
+      disabled={off}
+      scaleTo={0.96}
+      style={[
         s.btn,
         small && s.btnSm,
         variant === "gold" ? s.btnGold : s.btnGhost,
         variant === "danger" && { borderColor: "rgba(255,122,107,0.4)" },
-        (disabled || loading) && { opacity: 0.5 },
-        pressed && { opacity: 0.8 },
+        off && { opacity: 0.5 },
         style,
       ]}
     >
-      {loading ? (
-        <ActivityIndicator color={fg} size="small" />
-      ) : (
-        <>
-          {icon && <Ionicons name={icon} size={small ? 15 : 18} color={fg} />}
-          <Text style={{ color: fg, fontWeight: "700", fontSize: small ? 13 : 15 }}>{title}</Text>
-        </>
+      {variant === "gold" && (
+        <LinearGradient colors={[colors.gold2, colors.gold, "#b8924a"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 999 }]} />
       )}
-    </Pressable>
+      {body}
+    </PressableScale>
   );
 }
 
@@ -199,7 +207,7 @@ export function Chip({ label, active, onPress, color }: { label: string; active?
     </View>
   );
   return onPress ? (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!active }}>
+    <Pressable onPress={() => (haptic.select(), onPress())} accessibilityRole="button" accessibilityState={{ selected: !!active }}>
       {body}
     </Pressable>
   ) : (
@@ -272,6 +280,78 @@ export function Loading() {
   );
 }
 
+/** Placeholder cards while a list loads, shaped like what's coming. */
+export function SkeletonList({ count = 4, photo = true, header = true }: { count?: number; photo?: boolean; header?: boolean }) {
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg, padding: 16, gap: 14 }}>
+      {header && <Skeleton height={46} radius={radius.md} />}
+      {Array.from({ length: count }, (_, i) => (
+        <View key={i} style={[s.card, { padding: 12, gap: 10 }]}>
+          {photo && <Skeleton height={150} radius={12} />}
+          <Skeleton width="70%" height={16} />
+          <Skeleton width="45%" height={12} />
+          <Skeleton width="35%" height={20} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Placeholder for a detail page: big photo, then text. */
+export function SkeletonDetail() {
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Skeleton height={320} radius={0} />
+      <View style={{ padding: 20, gap: 12 }}>
+        <Skeleton width="40%" height={12} />
+        <Skeleton width="85%" height={26} />
+        <Skeleton width="60%" height={14} />
+        <View style={{ flexDirection: "row", gap: 10, marginTop: 8 }}>
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} height={64} radius={14} style={{ flex: 1 }} />
+          ))}
+        </View>
+        <Skeleton height={90} radius={16} style={{ marginTop: 8 }} />
+      </View>
+    </View>
+  );
+}
+
+/** Initials on a gold gradient, for companies. */
+export function Avatar({ name, size = 48 }: { name: string; size?: number }) {
+  const initials = name
+    .split(/\s+/)
+    .filter((w) => /[A-Za-z0-9]/.test(w[0] ?? ""))
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+  return (
+    <LinearGradient
+      colors={[colors.gold2, colors.gold, "#8a6a2c"]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={{ width: size, height: size, borderRadius: size * 0.3, alignItems: "center", justifyContent: "center" }}
+    >
+      <Text style={{ color: colors.onGold, fontWeight: "800", fontSize: size * 0.38, letterSpacing: 0.5 }}>{initials}</Text>
+    </LinearGradient>
+  );
+}
+
+/** A small stat tile: icon, value, label. */
+export function FactTile({ icon, value, label, style }: { icon: IconName; value: string; label: string; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[s.fact, style]}>
+      <Ionicons name={icon} size={16} color={colors.gold} />
+      <Text style={{ color: colors.ink, fontWeight: "700", fontSize: 15, marginTop: 6 }} numberOfLines={1}>
+        {value}
+      </Text>
+      <Text style={[s.fine, { fontSize: 11.5 }]} numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (
     <View style={s.center}>
@@ -312,7 +392,7 @@ export const s = StyleSheet.create({
     paddingVertical: Platform.OS === "ios" ? 13 : 10,
     fontSize: 16,
   },
-  btn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 999, paddingVertical: 14, paddingHorizontal: 20 },
+  btn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 999, paddingVertical: 14, paddingHorizontal: 20, overflow: "hidden" },
   btnSm: { paddingVertical: 8, paddingHorizontal: 14 },
   btnGold: { backgroundColor: colors.gold },
   btnGhost: { borderWidth: 1, borderColor: colors.line2, backgroundColor: "rgba(255,255,255,0.04)" },
@@ -320,5 +400,6 @@ export const s = StyleSheet.create({
   tag: { borderWidth: 1, borderRadius: 999, paddingVertical: 2, paddingHorizontal: 8, alignSelf: "flex-start" },
   notice: { borderWidth: 1, borderRadius: radius.md, padding: 12, marginBottom: 14 },
   kv: { flexDirection: "row", justifyContent: "space-between", gap: 12, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line2 },
+  fact: { flex: 1, minWidth: 92, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 12 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, backgroundColor: colors.bg, minHeight: 300 },
 });

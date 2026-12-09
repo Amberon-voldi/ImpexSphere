@@ -1,23 +1,24 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect } from "react";
+import { useCallback, useState } from "react";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { AnimatedSplash } from "@/components/AnimatedSplash";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { queryClient } from "@/lib/query";
 import { colors } from "@/lib/theme";
 
-// Keep the splash up until the saved session has been checked, so the app doesn't flash signed-out.
+// The native splash stays up until AnimatedSplash has drawn the same picture over the app;
+// that one animates and leaves once the saved session has been checked.
 SplashScreen.preventAutoHideAsync().catch(() => {});
-SplashScreen.setOptions({ duration: 300, fade: true });
+SplashScreen.setOptions({ duration: 150, fade: true });
 
 function SplashGate() {
   const { ready } = useAuth();
-  useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => {});
-  }, [ready]);
-  return null;
+  const [done, setDone] = useState(false);
+  const finish = useCallback(() => setDone(true), []);
+  return done ? null : <AnimatedSplash ready={ready} onDone={finish} />;
 }
 
 export default function RootLayout() {
@@ -25,7 +26,6 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
-          <SplashGate />
           <StatusBar style="light" />
           <Stack
             screenOptions={{
@@ -51,6 +51,7 @@ export default function RootLayout() {
             <Stack.Screen name="contact" options={{ presentation: "modal", title: "Contact the trade desk" }} />
             <Stack.Screen name="rfq/respond" options={{ presentation: "modal", title: "Send your details" }} />
           </Stack>
+          <SplashGate />
         </AuthProvider>
       </QueryClientProvider>
     </SafeAreaProvider>

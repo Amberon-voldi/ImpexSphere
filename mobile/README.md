@@ -51,6 +51,12 @@ Use EAS Build (`npx eas-cli@latest build`). Run `npx eas-cli@latest build:config
 
 The app icon, Android adaptive icon layers, favicon and splash in `assets/` are the website's logo (`public/logo.png`) with IMPEX stacked over SPHERE: navy on white for the icon, light on navy for the splash. `logo-wide.png` and `logo-stacked.png` are the in-app versions.
 
+The launch screen has two parts. The native splash (`splash-icon.png`, set in `app.json`) shows while the app starts. `src/components/AnimatedSplash.tsx` then draws the same picture over it from `assets/splash/` (IMPEX, SPHERE and the gold dot, cut from `splash-icon.png` on the same canvas so they line up), hides the native splash, and animates: the dot pulses and sends out rings, a tagline rises, and once the saved sign-in has been checked the words part and the dot blooms open onto the app. With Reduce Motion on, it simply fades. If you change `splash-icon.png` or its `imageWidth`, recut the layers and update the sizes at the top of that file.
+
+## Motion and feel
+
+`src/components/motion.tsx` holds the shared pieces: `PressableScale` (cards and buttons shrink slightly when pressed, with a light haptic), `FadeIn` (staggered entrance for lists and sections), `Skeleton` (shimmering placeholders while data loads) and `haptic`. All of them respect the system Reduce Motion setting. Photos load through `expo-image` with a short cross-fade.
+
 ## Photos
 
 Listing cards, listing pages, buying requests and category tiles show photos of the commodity (`assets/commodities/<category>-<n>.jpg`, 720 × 540). A listing always gets the same photo of its category, chosen from its slug. They're freely licensed photos from Wikimedia Commons. `src/lib/photos.ts` lists each one's author, licence and source; the app credits them under the photo on listing pages and on the Photo credits screen (About → Photo credits), which CC BY and CC BY-SA require. When you add a category, add photos for it there, or its listings show a blank panel.

@@ -132,6 +132,7 @@ async function getSuppliersUncached(): Promise<SupplierCard[]> {
       listingCount: sql<number>`count(${listings.id})::int`,
       categories: sql<string[]>`coalesce(array_agg(distinct ${categories.name}) filter (where ${categories.name} is not null), '{}')`,
       hues: sql<string[]>`coalesce(array_agg(distinct ${categories.hue}) filter (where ${categories.hue} is not null), '{}')`,
+      categorySlugs: sql<string[]>`coalesce(array_agg(distinct ${categories.slug}) filter (where ${categories.slug} is not null), '{}')`,
     })
     .from(suppliers)
     .leftJoin(listings, and(eq(listings.supplierId, suppliers.id), eq(listings.status, "active")))
@@ -247,7 +248,7 @@ const opts = { revalidate: 60, tags: [MARKET_TAG] };
 export const getActiveListings = unstable_cache(_activeListings, ["active-listings"], opts);
 export const getCategories = unstable_cache(getCategoriesUncached, ["categories"], opts);
 export const getListing = unstable_cache(getListingUncached, ["listing"], opts);
-export const getSuppliers = unstable_cache(getSuppliersUncached, ["suppliers"], opts);
+export const getSuppliers = unstable_cache(getSuppliersUncached, ["suppliers-v2"], opts);
 export const getSupplier = unstable_cache(getSupplierUncached, ["supplier"], opts);
 export const getOpenRfqs = unstable_cache(getOpenRfqsUncached, ["open-rfqs"], opts);
 export const getOpenRfq = unstable_cache(getOpenRfqUncached, ["open-rfq"], opts);

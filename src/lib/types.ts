@@ -49,6 +49,7 @@ export type SupplierCard = {
   listingCount: number;
   categories: string[];
   hues: string[];
+  categorySlugs: string[];
 };
 
 export type PublicRfq = {
