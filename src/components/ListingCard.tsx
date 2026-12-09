@@ -3,17 +3,16 @@
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
-import { inr, levelLabel, pct, qty, usdMt } from "@/lib/format";
+import { inr, levelLabel, qty, usdMt } from "@/lib/format";
 import type { CardListing } from "@/lib/types";
 import CommodityArt from "./CommodityArt";
 import { spotlight } from "./fx";
 import Icon from "./Icon";
 import { useApp, type ShortItem } from "./Providers";
-import Sparkline from "./Sparkline";
 
 export function toShort(l: CardListing): ShortItem {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { spark, views, updatedAt, ...rest } = l;
+  const { views, updatedAt, ...rest } = l;
   return rest;
 }
 
@@ -91,11 +90,8 @@ export default function ListingCard({ l, priority }: { l: CardListing; priority?
               {inr(l.price)}
               <small>/kg</small>
             </div>
-            <div className="usd">
-              ≈ {usdMt(l.price)}/MT · <span className={l.change >= 0 ? "up" : "down"}>{pct(l.change)}</span>
-            </div>
+            <div className="usd">≈ {usdMt(l.price)}/MT · indicative</div>
           </div>
-          <Sparkline data={l.spark} />
         </div>
         <div className="facts">
           <div>

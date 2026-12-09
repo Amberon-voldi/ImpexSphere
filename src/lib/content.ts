@@ -9,7 +9,6 @@ export const site = {
 
 export const nav = [
   { href: "/marketplace", label: "Marketplace" },
-  { href: "/prices", label: "Prices" },
   { href: "/suppliers", label: "Suppliers" },
   { href: "/rfq", label: "Buying requests" },
   { href: "/sell", label: "Sell" },

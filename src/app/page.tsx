@@ -4,7 +4,6 @@ import Globe from "@/components/Globe";
 import Icon from "@/components/Icon";
 import ListingCard from "@/components/ListingCard";
 import RfqItem from "@/components/RfqItem";
-import Ticker from "@/components/Ticker";
 import { RecentlyViewed } from "@/components/ListingExtras";
 import { Counter, Magnetic, Marquee, Reveal, RotatingWord, SplitWords, Stagger, StaggerItem, Tilt } from "@/components/fx";
 import { FloatCards, HeroSearch, OrbitRings, ScrollSteps } from "@/components/home";
@@ -25,7 +24,6 @@ export default async function Home() {
   const cats = catsR.data.filter((c) => c.count > 0);
   const stats = statsR.data;
   const featured = [...listings].sort((a, b) => Number(b.featured) - Number(a.featured) || b.views - a.views).slice(0, 8);
-  const movers = [...listings].sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
   const dbDown = listingsR.error;
 
   const orgLd = {
@@ -78,10 +76,9 @@ export default async function Home() {
           <div className="hero-visual">
             <Globe />
             <FloatCards
-              items={movers.slice(0, 3).map((l) => ({
+              items={featured.slice(0, 3).map((l) => ({
                 title: l.title,
                 price: l.price,
-                change: l.change,
                 origin: l.origin,
                 href: `/marketplace/${l.slug}`,
                 hue: l.category.hue,
@@ -94,8 +91,6 @@ export default async function Home() {
           Scroll
         </div>
       </section>
-
-      <Ticker listings={movers} />
 
       {dbDown && (
         <div className="container" style={{ marginTop: 30 }}>

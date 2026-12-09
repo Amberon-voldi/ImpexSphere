@@ -28,7 +28,6 @@ function tabsFor(user: NonNullable<HeaderUser>): { tabs: Tab[]; more: SheetLink[
         { href: "/admin/users", label: "Users", icon: "star" },
         ...(user.hasSupplier ? [{ href: "/dashboard", label: "Supplier dashboard", icon: "box" }] : []),
         { href: "/marketplace", label: "Marketplace", icon: "search" },
-        { href: "/prices", label: "Market prices", icon: "bolt" },
         { href: "/account", label: "Account", icon: "star" },
       ],
     };
@@ -46,14 +45,13 @@ function tabsFor(user: NonNullable<HeaderUser>): { tabs: Tab[]; more: SheetLink[
         { href: "/dashboard/offers", label: "My offers", icon: "compare" },
         { href: "/dashboard/company", label: "Company profile", icon: "shield" },
         { href: "/marketplace", label: "Marketplace", icon: "search" },
-        { href: "/prices", label: "Market prices", icon: "bolt" },
         { href: "/account", label: "Account", icon: "star" },
       ],
     };
   return {
     tabs: [
       { href: "/marketplace", label: "Market", icon: "search", match: ["/marketplace"] },
-      { href: "/prices", label: "Prices", icon: "bolt" },
+      { href: "/suppliers", label: "Suppliers", icon: "shield", match: ["/suppliers"] },
       { href: "/rfq#post", label: "Request", icon: "plus", primary: true, match: ["/rfq"] },
       { href: "/messages", label: "Messages", icon: "sparkle", badge: "unread" },
       { href: "/account", label: "Account", icon: "star", match: ["/account"] },

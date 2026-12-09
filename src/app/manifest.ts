@@ -21,7 +21,7 @@ export default function manifest(): MetadataRoute.Manifest {
     shortcuts: [
       { name: "Marketplace", url: "/marketplace" },
       { name: "Messages", url: "/messages" },
-      { name: "Market prices", url: "/prices" },
+      { name: "Post a buying request", url: "/rfq#post" },
     ],
   };
 }

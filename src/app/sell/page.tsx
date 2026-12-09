@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 const perks = [
-  { icon: "globe", title: "Reach importers worldwide", body: "Your offers appear to buyers in the Gulf, Europe, the Americas and Asia, with live prices and specs." },
+  { icon: "globe", title: "Reach importers worldwide", body: "Your offers appear to buyers in the Gulf, Europe, the Americas and Asia, with your prices, stock and specs." },
   { icon: "ship", title: "Export without a licence", body: "We buy from you in a genuine domestic sale and export as seller of record. You get paid in rupees." },
   { icon: "doc", title: "Paperwork handled", body: "Packaging, freight, phytosanitary, COO, customs and banking coordinated by our trade desk." },
   { icon: "bolt", title: "Matched buying requests", body: "We route open RFQs that fit your grades and capacity straight to you." },

@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/products", destination: "/marketplace", permanent: true },
       { source: "/buyers", destination: "/rfq", permanent: true },
+      // Market prices page removed: buyers get prices from suppliers' quotations.
+      { source: "/prices", destination: "/marketplace", permanent: false },
     ];
   },
 };

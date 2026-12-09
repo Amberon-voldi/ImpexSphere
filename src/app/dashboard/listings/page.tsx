@@ -17,7 +17,7 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
         <div>
           <span className="eyebrow">Listings</span>
           <h1 className="dash-h1">Your offers</h1>
-          <p className="muted" style={{ margin: 0 }}>Edit price, stock and status right in the table. Price changes are added to the listing&apos;s price chart.</p>
+          <p className="muted" style={{ margin: 0 }}>Edit price, stock and status right in the table. Your listed price is indicative; buyers get your firm price in your quotation.</p>
         </div>
         <Link href="/dashboard/listings/new" className="btn btn-gold">
           <Icon name="plus" size={16} /> New listing

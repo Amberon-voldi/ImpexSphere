@@ -27,7 +27,7 @@ function AnimatedNumber({ value, format }: { value: number; format: (n: number) 
 const fmtInr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 const fmtUsd = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
 
-export default function QuotePanel({ item, signedIn, alertSlot }: { item: ShortItem; signedIn?: boolean; alertSlot?: React.ReactNode }) {
+export default function QuotePanel({ item, signedIn }: { item: ShortItem; signedIn?: boolean }) {
   const max = Math.max(item.moqKg * 20, item.stockKg);
   const [kg, setKg] = useState(Math.min(item.moqKg * 2, item.stockKg));
   const [mode, setMode] = useState<"none" | "quote" | "sample">("none");
@@ -46,7 +46,6 @@ export default function QuotePanel({ item, signedIn, alertSlot }: { item: ShortI
         </div>
         <HeartButton item={item} />
       </div>
-      {alertSlot && <div style={{ marginTop: 14 }}>{alertSlot}</div>}
 
       <div className="calc">
         <label htmlFor="qty-range">

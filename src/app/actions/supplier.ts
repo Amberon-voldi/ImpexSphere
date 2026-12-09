@@ -1,12 +1,10 @@
 "use server";
 
-import { MARKET_TAG } from "@/lib/queries";
+import { refreshMarket } from "@/lib/queries";
 import { and, eq } from "drizzle-orm";
-import { revalidatePath, updateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { categories, getDb, listingPrices, listings, suppliers } from "@/db";
-import { after } from "next/server";
-import { checkPriceAlerts } from "@/lib/alerts";
+import { categories, getDb, listings, suppliers } from "@/db";
 import { requireSupplier } from "@/lib/auth";
 import { incoterms as INCOTERMS } from "@/lib/content";
 import { slugify, uniqueSlug } from "@/lib/slug";
@@ -26,22 +24,6 @@ const num = (f: FormData, k: string) => {
 const LISTING_STATUSES = ["draft", "active", "paused", "sold_out"] as const;
 type ListingStatus = (typeof LISTING_STATUSES)[number];
 
-function today() {
-  const d = new Date();
-  d.setUTCHours(0, 0, 0, 0);
-  return d;
-}
-
-/** Records today's price in the listing's history (one point per day). */
-async function recordPrice(listingId: string, price: number) {
-  // Email buyers whose price alert this change reaches (after the response is sent).
-  after(() => checkPriceAlerts(listingId, price).catch((e) => console.error("Price alerts failed", e)));
-  await getDb()
-    .insert(listingPrices)
-    .values({ listingId, priceInrKg: price, recordedOn: today() })
-    .onConflictDoUpdate({ target: [listingPrices.listingId, listingPrices.recordedOn], set: { priceInrKg: price } });
-}
-
 async function ownListing(id: string, supplierId: string) {
   const [l] = await getDb()
     .select({ id: listings.id, slug: listings.slug, price: listings.priceInrKg })
@@ -52,7 +34,7 @@ async function ownListing(id: string, supplierId: string) {
 }
 
 function refresh(slug?: string) {
-  updateTag(MARKET_TAG);
+  refreshMarket();
   revalidatePath("/dashboard", "layout");
   revalidatePath("/marketplace");
   if (slug) revalidatePath(`/marketplace/${slug}`);
@@ -113,22 +95,17 @@ export async function saveListing(_: FormState, f: FormData): Promise<FormState>
 
   const db = getDb();
   let slug: string;
-  let listingId: string;
   if (id) {
     const own = await ownListing(id, supplierId);
     if (!own) return { error: "Listing not found.", values };
     await db.update(listings).set(data).where(eq(listings.id, id));
     slug = own.slug;
-    listingId = id;
-    if (own.price !== data.priceInrKg) await recordPrice(id, data.priceInrKg);
   } else {
     slug = await uniqueSlug(slugify(`${title}-${origin}`), async (s) => {
       const [r] = await db.select({ id: listings.id }).from(listings).where(eq(listings.slug, s)).limit(1);
       return !!r;
     });
-    const [row] = await db.insert(listings).values({ ...data, slug, supplierId }).returning({ id: listings.id });
-    listingId = row.id;
-    await recordPrice(listingId, data.priceInrKg);
+    await db.insert(listings).values({ ...data, slug, supplierId });
   }
   refresh(slug);
   redirect(`/dashboard/listings?saved=${encodeURIComponent(title)}`);
@@ -148,7 +125,6 @@ export async function quickUpdateListing(_: FormState, f: FormData): Promise<For
   if (stockKg === 0 && status === "active") status = "sold_out";
   const p = Math.round(price * 100) / 100;
   await getDb().update(listings).set({ priceInrKg: p, stockKg, status, updatedAt: new Date() }).where(eq(listings.id, own.id));
-  if (p !== own.price) await recordPrice(own.id, p);
   refresh(own.slug);
   return { ok: "Saved" };
 }
@@ -182,7 +158,7 @@ export async function updateCompany(_: FormState, f: FormData): Promise<FormStat
       updatedAt: new Date(),
     })
     .where(eq(suppliers.id, user.supplier.id));
-  updateTag(MARKET_TAG);
+  refreshMarket();
   revalidatePath("/dashboard", "layout");
   revalidatePath(`/suppliers/${user.supplier.slug}`);
   return { ok: "Company profile saved." };

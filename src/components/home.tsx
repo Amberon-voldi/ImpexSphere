@@ -4,7 +4,7 @@ import { motion, useScroll, useSpring, useTransform } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { inr, pct } from "@/lib/format";
+import { inr } from "@/lib/format";
 import Icon from "./Icon";
 import { Magnetic } from "./fx";
 
@@ -55,7 +55,7 @@ export function HeroSearch() {
   );
 }
 
-export type FloatItem = { title: string; price: number; change: number; origin: string; href: string; hue: string };
+export type FloatItem = { title: string; price: number; origin: string; href: string; hue: string };
 
 /** Glass cards orbiting the globe. */
 export function FloatCards({ items }: { items: FloatItem[] }) {
@@ -85,7 +85,6 @@ export function FloatCards({ items }: { items: FloatItem[] }) {
               <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <span className="live-dot" /> Live offer
               </span>
-              <span className={`mono ${it.change >= 0 ? "up" : "down"}`}>{pct(it.change)}</span>
             </div>
             <div className="fc-title">{it.title}</div>
             <div className="fc-route">

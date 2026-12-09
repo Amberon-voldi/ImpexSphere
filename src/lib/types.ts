@@ -18,8 +18,6 @@ export type CardListing = {
   views: number;
   isSample: boolean;
   updatedAt: string;
-  spark: number[];
-  change: number;
   supplier: { slug: string; name: string; city: string; state: string; level: Level; rating: number | null };
   category: { slug: string; name: string; hue: string; shape: string };
 };

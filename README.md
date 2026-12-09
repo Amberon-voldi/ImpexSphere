@@ -10,8 +10,7 @@ A dark, animated B2B marketplace built with Next.js (App Router), TypeScript and
 | --- | --- |
 | `/` | Hero with 3D globe and live offers, price ticker, stats, categories, trending offers, open buying requests, how trade works |
 | `/marketplace` | All live listings with instant search, filters (category, price, origin, supplier status, lab report), sorting, grid/list view; filters sync to the URL |
-| `/marketplace/[slug]` | Listing: price-history chart, specs, certifications, supplier card, quantity → value calculator, **quote request** and **sample request** forms, **price alert** |
-| `/prices` | Market prices: daily price index per commodity (index or ₹/kg, 7/30/60 days), 7-day and period change, biggest gainers and fallers |
+| `/marketplace/[slug]` | Listing: specs, certifications, supplier card, quantity → value calculator, **quote request** and **sample request** forms |
 | `/suppliers`, `/suppliers/[slug]` | Supplier directory and profiles with their live offers |
 | `/rfq` | Open buying requests plus a 4-step **post-a-request wizard** (`?commodity=` prefills it) |
 | `/rfq/[ref]` | One buying request with a **send-an-offer form** for suppliers |
@@ -46,11 +45,19 @@ A dark, animated B2B marketplace built with Next.js (App Router), TypeScript and
 - Passwords are hashed with scrypt; sessions are random tokens in an httpOnly cookie, stored hashed in `impexsphere.sessions` (30 days). Sign-in, sign-up and password reset are rate-limited.
 - Email confirmation and password reset emails need `RESEND_API_KEY`; set `SITE_URL` so links point to the right domain.
 
-**Also:** buyers can set a price alert on any listing and get an email when a supplier's price update reaches it (managed on `/account`). Sample requests open a conversation labelled "Sample". Recently viewed listings (saved in the browser) appear on the home page and marketplace. Suppliers see daily views for the last 30 days and per-listing views, quotes and samples on their dashboard. Pages show a loading skeleton instantly while they load, and `/sitemap.xml`, `/robots.txt`, structured data and link-preview images (`opengraph-image`) help search engines and sharing.
+**Pricing:** a listing shows the price the supplier entered, marked as indicative. The firm price comes in the supplier's quotation (quote request or offer on a buying request). There is no market price index, price history or price alerts; `/prices` redirects to the marketplace. The `listing_prices` and `price_alerts` tables are kept for their data but are no longer written or read.
+
+**Also:** sample requests open a conversation labelled "Sample". Recently viewed listings (saved in the browser) appear on the home page and marketplace. Suppliers see daily views for the last 30 days and per-listing views, quotes and samples on their dashboard. Pages show a loading skeleton instantly while they load, and `/sitemap.xml`, `/robots.txt`, structured data and link-preview images (`opengraph-image`) help search engines and sharing.
 
 Site-wide: ⌘K / Ctrl+K (or `/`) command palette, a shortlist with side-by-side compare (saved in the browser), page transitions, scroll-driven animations. Animations respect `prefers-reduced-motion`.
 
 Fixed copy (verticals, steps, phases, destinations) lives in `src/lib/content.ts`. Marketplace data comes from the database (`src/lib/queries.ts`). Indicative USD prices use the rate in `src/lib/format.ts` (`USD_INR`).
+
+## Mobile app
+
+`mobile/` is an Expo (React Native) app for iOS and Android. It covers everything on the website: the marketplace, search, shortlist/compare, quote/sample requests, buying requests, offers, messaging, the supplier dashboard with the listing editor and company profile, and the admin console. See [mobile/README.md](mobile/README.md).
+
+It uses a JSON API under `/api/m/*` (plus `/api/enquiry` and `/api/rfq`). The app signs in with `POST /api/m/auth/login`, which returns a session token, and sends it as `Authorization: Bearer <token>`. `getCurrentUser()` accepts that header as well as the website's cookie. The API routes call the same server actions as the website (`src/lib/mobileApi.ts` turns JSON into `FormData` and redirects into JSON errors), so validation and permissions live in one place. Sign-in and sign-up logic is shared in `src/lib/accounts.ts`.
 
 ## Run
 
@@ -94,12 +101,12 @@ Everything ImpexSphere creates lives in its own Postgres schema, **`impexsphere`
 | `categories` | Commodity categories, with a colour and art shape |
 | `suppliers` | Supplier companies: `status` (`pending` / `approved` / `suspended`) and verification level (`listed` / `verified` / `trusted`) |
 | `listings` | Offers: price (₹/kg), MOQ, stock, specs, incoterms, status (`draft` / `active` / `paused` / `sold_out`) |
-| `listing_prices` | Daily price history per listing (charts and sparklines) |
+| `listing_prices` | Past daily price history per listing (no longer used) |
 | `rfqs` | Buying requests. New ones are `pending` and only appear publicly once set to `open` |
 | `enquiries` | Quote requests, offers on RFQs, supplier applications, contact messages (`status`: `new` / `in_progress` / `closed` / `spam`), with the submitting account and an internal admin note |
 | `users` | Accounts: email, scrypt password hash, role (`buyer` / `supplier` / `admin`), linked supplier company |
 | `offers` | Supplier offers on buying requests or quote requests, with status `submitted` / `shared` / `accepted` / `declined` / `withdrawn` / `rejected` |
-| `price_alerts` | A buyer's target price on a listing; fires once when reached, re-arms when the price rises back above it |
+| `price_alerts` | Buyers' target prices from the removed price-alert feature (no longer used) |
 | `listing_view_days` | Daily view counts per listing (supplier analytics) |
 | `threads`, `messages`, `thread_reads` | Conversations, their messages (buyer / supplier / admin / system), and per-user read markers |
 | `sessions`, `auth_tokens`, `auth_attempts` | Sign-in sessions, email confirmation / password reset tokens (hashed), and rate-limit records |

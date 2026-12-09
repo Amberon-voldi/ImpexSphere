@@ -15,7 +15,6 @@ const SORTS = {
   "price-desc": "Price: high to low",
   moq: "Lowest MOQ",
   lead: "Fastest dispatch",
-  movers: "Biggest movers",
   popular: "Most viewed",
 } as const;
 type Sort = keyof typeof SORTS;
@@ -80,7 +79,6 @@ export default function MarketplaceBrowser({ listings, categories }: { listings:
       "price-desc": (a, b) => b.price - a.price,
       moq: (a, b) => a.moqKg - b.moqKg,
       lead: (a, b) => a.leadTimeDays - b.leadTimeDays,
-      movers: (a, b) => Math.abs(b.change) - Math.abs(a.change),
       popular: (a, b) => b.views - a.views,
     };
     return out.sort(by[sort]);

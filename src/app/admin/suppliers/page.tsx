@@ -20,8 +20,8 @@ export default async function AdminSuppliers({ searchParams }: { searchParams: P
     db
       .select({
         s: suppliers,
-        listings: sql<number>`(select count(*)::int from impexsphere.listings l where l.supplier_id = ${suppliers.id})`,
-        accounts: sql<string[]>`coalesce((select array_agg(u.email) from impexsphere.users u where u.supplier_id = ${suppliers.id}), '{}')`,
+        listings: sql<number>`(select count(*)::int from impexsphere.listings l where l.supplier_id = impexsphere.suppliers.id)`,
+        accounts: sql<string[]>`coalesce((select array_agg(u.email) from impexsphere.users u where u.supplier_id = impexsphere.suppliers.id), '{}')`,
       })
       .from(suppliers)
       .where(valid ? eq(suppliers.status, status as "pending") : undefined)

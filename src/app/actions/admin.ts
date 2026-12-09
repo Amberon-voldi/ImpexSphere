@@ -1,8 +1,8 @@
 "use server";
 
-import { MARKET_TAG } from "@/lib/queries";
+import { refreshMarket } from "@/lib/queries";
 import { eq } from "drizzle-orm";
-import { revalidatePath, updateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { enquiries, getDb, listings, rfqs, sessions, suppliers, users } from "@/db";
 import { requireUser } from "@/lib/auth";
 
@@ -10,7 +10,7 @@ const str = (f: FormData, k: string, max = 300) => String(f.get(k) ?? "").trim()
 const oneOf = <T extends string>(v: string, opts: readonly T[]) => (opts.includes(v as T) ? (v as T) : null);
 
 function refreshPublic() {
-  updateTag(MARKET_TAG);
+  refreshMarket();
   revalidatePath("/", "layout");
 }
 

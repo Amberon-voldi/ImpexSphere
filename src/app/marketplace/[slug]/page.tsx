@@ -4,16 +4,14 @@ import { notFound } from "next/navigation";
 import CommodityArt from "@/components/CommodityArt";
 import Icon from "@/components/Icon";
 import ListingCard, { HeartButton } from "@/components/ListingCard";
-import PriceChart from "@/components/PriceChart";
 import QuotePanel from "@/components/QuotePanel";
 import { Parallax, Reveal, Stagger, StaggerItem } from "@/components/fx";
-import { ago, levelLabel, pct, qty } from "@/lib/format";
+import { ago, levelLabel, qty } from "@/lib/format";
 import { cache } from "react";
 import { after } from "next/server";
 import { countView, getListing as load } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/auth";
-import { alertFor } from "@/lib/alerts";
-import { PriceAlert, RecentlyViewed, RecordView } from "@/components/ListingExtras";
+import { RecentlyViewed, RecordView } from "@/components/ListingExtras";
 
 // One load (and one view count) per request, shared by the metadata and the page.
 const getListing = cache(load);
@@ -30,7 +28,6 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
   if (!l) notFound();
   after(() => countView(l.id).catch(() => {}));
   const user = await getCurrentUser();
-  const alert = user ? await alertFor(user.id, l.id).catch(() => null) : null;
   const site = process.env.SITE_URL ?? "https://impexsphere.com";
   const jsonLd = {
     "@context": "https://schema.org",
@@ -56,7 +53,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
     id: l.id, slug: l.slug, title: l.title, form: l.form, origin: l.origin, grade: l.grade, price: l.price,
     moqKg: l.moqKg, stockKg: l.stockKg, leadTimeDays: l.leadTimeDays, incoterms: l.incoterms,
     certifications: l.certifications, labReport: l.labReport, featured: l.featured, isSample: l.isSample,
-    change: l.change, supplier: l.supplier, category: l.category,
+    supplier: l.supplier, category: l.category,
   };
   const initials = l.supplier.name.split(" ").map((w) => w[0]).slice(0, 2).join("");
 
@@ -108,16 +105,8 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
                   <div><span>MOQ</span><b className="mono">{qty(l.moqKg)}</b></div>
                   <div><span>Available</span><b className="mono">{qty(l.stockKg)}</b></div>
                   <div><span>Dispatch</span><b className="mono">{l.leadTimeDays} days</b></div>
-                  <div><span>60-day move</span><b className={`mono ${l.change >= 0 ? "up" : "down"}`}>{pct(l.change)}</b></div>
                   <div><span>Incoterms</span><b>{l.incoterms.join(" · ") || "On request"}</b></div>
                   <div><span>Packing</span><b>{l.packing || "On request"}</b></div>
-                </div>
-              </Reveal>
-
-              <Reveal>
-                <div className="block">
-                  <h2>Price history</h2>
-                  <PriceChart history={l.history} />
                 </div>
               </Reveal>
 
@@ -180,19 +169,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
               </Reveal>
             </div>
 
-            <QuotePanel
-              item={item}
-              signedIn={!!user}
-              alertSlot={
-                <PriceAlert
-                  listingId={l.id}
-                  slug={l.slug}
-                  price={l.price}
-                  signedIn={!!user}
-                  alert={alert ? { id: alert.id, target: alert.target, triggeredAt: alert.triggeredAt?.toISOString() ?? null } : null}
-                />
-              }
-            />
+            <QuotePanel item={item} signedIn={!!user} />
           </div>
         </div>
       </section>

@@ -121,7 +121,7 @@ export const listings = impex.table(
   ],
 );
 
-/** Price history for a listing (drives the sparklines and charts). */
+/** Past price history for listings. No longer written or shown (prices come from quotations); kept for its data. */
 export const listingPrices = impex.table(
   "listing_prices",
   {
@@ -369,7 +369,7 @@ export const threadReads = impex.table(
   (t) => [primaryKey({ columns: [t.threadId, t.userId] })],
 );
 
-/** "Tell me when this listing's price drops to X or below." */
+/** Buyers' price alerts. The feature was removed; the table is kept for its data. */
 export const priceAlerts = impex.table(
   "price_alerts",
   {

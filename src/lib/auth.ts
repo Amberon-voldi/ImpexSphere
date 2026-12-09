@@ -66,7 +66,17 @@ export async function siteUrl() {
 
 // ---------- Sessions ----------
 
-export async function createSession(userId: string) {
+/** The session token for this request: the web cookie, or an `Authorization: Bearer` header (mobile app). */
+export async function sessionToken() {
+  const cookie = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (cookie) return cookie;
+  const auth = (await headers()).get("authorization");
+  const m = auth?.match(/^Bearer\s+([A-Za-z0-9_-]{20,200})$/);
+  return m?.[1] ?? null;
+}
+
+/** Creates a session and returns its token (the mobile app keeps it; the web stores it in a cookie). */
+export async function issueSession(userId: string) {
   const token = newToken();
   const meta = await requestMeta();
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 86400_000);
@@ -75,6 +85,11 @@ export async function createSession(userId: string) {
   await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, userId));
   // Housekeeping: drop this user's expired sessions.
   await db.delete(sessions).where(and(eq(sessions.userId, userId), lt(sessions.expiresAt, new Date())));
+  return { token, expiresAt };
+}
+
+export async function createSession(userId: string) {
+  const { token, expiresAt } = await issueSession(userId);
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -85,14 +100,14 @@ export async function createSession(userId: string) {
 }
 
 export async function destroySession() {
-  const jar = await cookies();
-  const token = jar.get(SESSION_COOKIE)?.value;
+  const token = await sessionToken();
   if (token) await getDb().delete(sessions).where(eq(sessions.id, sha256(token))).catch(() => {});
-  jar.delete(SESSION_COOKIE);
+  const jar = await cookies();
+  if (jar.has(SESSION_COOKIE)) jar.delete(SESSION_COOKIE);
 }
 
 export async function destroyOtherSessions(userId: string) {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const token = await sessionToken();
   const all = await getDb().select({ id: sessions.id }).from(sessions).where(eq(sessions.userId, userId));
   const keep = token ? sha256(token) : "";
   for (const s of all) if (s.id !== keep) await getDb().delete(sessions).where(eq(sessions.id, s.id));
@@ -104,8 +119,12 @@ export type SessionUser = Pick<User, "id" | "email" | "name" | "phone" | "role" 
 
 /** The signed-in user for this request, or null. Cached per request. */
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!token) return null;
+  const token = await sessionToken();
+  return token ? userForToken(token) : null;
+});
+
+/** The user a session token belongs to, or null if it's invalid, expired or the account is disabled. */
+export async function userForToken(token: string): Promise<SessionUser | null> {
   try {
     const [row] = await getDb()
       .select({
@@ -132,7 +151,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
     console.error("Session lookup failed", err);
     return null;
   }
-});
+}
 
 /** Use in pages, layouts and server actions. Redirects to sign-in if needed. */
 export async function requireUser(role?: SessionUser["role"] | SessionUser["role"][], next?: string) {
