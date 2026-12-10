@@ -18,7 +18,7 @@ export async function sendEmail(opts: { to: string | string[]; subject: string; 
     method: "POST",
     headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      from: ENQUIRY_FROM_EMAIL || "ImpexSphere <onboarding@resend.dev>",
+      from: ENQUIRY_FROM_EMAIL || "ImpexSphere <noreply@impexsphere.com>",
       to: opts.to,
       reply_to: opts.replyTo,
       subject: opts.subject,
