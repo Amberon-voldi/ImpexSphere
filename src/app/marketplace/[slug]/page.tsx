@@ -12,6 +12,7 @@ import { after } from "next/server";
 import { countView, getListing as load } from "@/lib/queries";
 import { getCurrentUser } from "@/lib/auth";
 import { RecentlyViewed, RecordView } from "@/components/ListingExtras";
+import { publicSiteUrl } from "@/lib/site";
 
 // One load (and one view count) per request, shared by the metadata and the page.
 const getListing = cache(load);
@@ -28,7 +29,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
   if (!l) notFound();
   after(() => countView(l.id).catch(() => {}));
   const user = await getCurrentUser();
-  const site = process.env.SITE_URL ?? "https://impexsphere.com";
+  const site = publicSiteUrl();
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",

@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
 import { getActiveListings, getOpenRfqs, getSuppliers } from "@/lib/queries";
+import { publicSiteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = (process.env.SITE_URL ?? "https://impexsphere.com").replace(/\/$/, "");
+  const base = publicSiteUrl();
   const now = new Date();
   const pages: MetadataRoute.Sitemap = ["", "/marketplace", "/suppliers", "/rfq", "/sell", "/about", "/contact", "/privacy"].map((p) => ({
     url: `${base}${p}`,

@@ -5,6 +5,7 @@ import { and, count, eq, gt, isNull, lt } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { publicSiteUrl } from "@/lib/site";
 import { authAttempts, authTokens, getDb, sessions, suppliers, users, type User } from "@/db";
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number, opts: object) => Promise<Buffer>;
@@ -57,7 +58,8 @@ export async function requestMeta() {
 }
 
 export async function siteUrl() {
-  if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, "");
+  // Production links always use the public site URL (the request host can be localhost behind Amplify's proxy).
+  if (process.env.SITE_URL || process.env.NODE_ENV === "production") return publicSiteUrl();
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");

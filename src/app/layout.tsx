@@ -8,13 +8,14 @@ import { Ambient, ScrollProgress } from "@/components/fx";
 import { getCurrentUser } from "@/lib/auth";
 import { site } from "@/lib/content";
 import "./globals.css";
+import { publicSiteUrl } from "@/lib/site";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", display: "swap", style: ["normal", "italic"] });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono-face", display: "swap" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.SITE_URL ?? "https://impexsphere.com"),
+  metadataBase: new URL(publicSiteUrl()),
   title: { default: `${site.name} — India's verified spice & commodity marketplace`, template: `%s · ${site.name}` },
   description: site.description,
   icons: { icon: "/favicon.svg", apple: "/pwa-icon/180" },

@@ -10,6 +10,7 @@ import { FloatCards, HeroSearch, OrbitRings, ScrollSteps } from "@/components/ho
 import { destinations, tradeSteps, trustPillars, verticals } from "@/lib/content";
 import { inr } from "@/lib/format";
 import { getActiveListings, getCategories, getOpenRfqs, getStats, safe } from "@/lib/queries";
+import { publicSiteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ export default async function Home() {
     "@type": "Organization",
     name: "ImpexSphere",
     legalName: "SP International Private Limited",
-    url: process.env.SITE_URL ?? "https://impexsphere.com",
+    url: publicSiteUrl(),
     description: "B2B marketplace and order-backed exporter of Indian spices and agricultural commodities.",
   };
   return (

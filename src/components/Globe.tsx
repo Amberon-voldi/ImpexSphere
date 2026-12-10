@@ -28,6 +28,16 @@ const ports: [number, number][] = [
   [51.5, -0.12], // London
 ];
 
+function hasWebGL() {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl");
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return !!gl;
+  } catch {
+    return false;
+  }
+}
+
 export default function Globe() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pointer = useRef<number | null>(null);
@@ -52,49 +62,59 @@ export default function Globe() {
       ...origins.map((location) => ({ location, size: 0.06 })),
       ...ports.map((location) => ({ location, size: 0.032, color: [0.9, 0.93, 1] as [number, number, number] })),
     ];
-    const globe = createGlobe(canvas, {
-      devicePixelRatio: dpr,
-      width: width * dpr,
-      height: width * dpr,
-      phi,
-      theta: 0.28,
-      dark: 1,
-      diffuse: 1.4,
-      mapSamples: 14000,
-      mapBrightness: 5.5,
-      mapBaseBrightness: 0.02,
-      baseColor: [0.12, 0.17, 0.32],
-      markerColor: [0.98, 0.78, 0.4],
-      glowColor: [0.32, 0.36, 0.55],
-      markers: markerList,
-      onRender: (state) => {
-        t += 1;
-        // Watchdog: if this device can't keep the globe smooth, freeze it as a
-        // still image so the rest of the page stays at full frame rate.
-        const now = performance.now();
-        if (!degraded && lastFrame && t > 4) {
-          frameTimes.push(now - lastFrame);
-          if (frameTimes.length === 12) {
-            const sorted = [...frameTimes].sort((a, b) => a - b);
-            if (sorted[6] > 28) {
-              degraded = true;
-              setTimeout(() => globe.toggle(false), 0);
+    // No WebGL (hardware acceleration off, blocked GPU, lost context): skip the globe
+    // instead of crashing the page; the halo and rings still render.
+    let globe: ReturnType<typeof createGlobe>;
+    try {
+      if (!hasWebGL()) throw new Error("WebGL unavailable");
+      globe = createGlobe(canvas, {
+        devicePixelRatio: dpr,
+        width: width * dpr,
+        height: width * dpr,
+        phi,
+        theta: 0.28,
+        dark: 1,
+        diffuse: 1.4,
+        mapSamples: 14000,
+        mapBrightness: 5.5,
+        mapBaseBrightness: 0.02,
+        baseColor: [0.12, 0.17, 0.32],
+        markerColor: [0.98, 0.78, 0.4],
+        glowColor: [0.32, 0.36, 0.55],
+        markers: markerList,
+        onRender: (state) => {
+          t += 1;
+          // Watchdog: if this device can't keep the globe smooth, freeze it as a
+          // still image so the rest of the page stays at full frame rate.
+          const now = performance.now();
+          if (!degraded && lastFrame && t > 4) {
+            frameTimes.push(now - lastFrame);
+            if (frameTimes.length === 12) {
+              const sorted = [...frameTimes].sort((a, b) => a - b);
+              if (sorted[6] > 28) {
+                degraded = true;
+                setTimeout(() => globe.toggle(false), 0);
+              }
+              frameTimes.length = 0;
             }
-            frameTimes.length = 0;
           }
-        }
-        lastFrame = now;
-        if (pointer.current === null && !reduce) phi += 0.0026;
-        state.phi = phi + drag.get();
-        state.theta = 0.28 + Math.sin(t / 240) * 0.04;
-        state.width = width * dpr;
-        state.height = width * dpr;
-        // Pulse the origin markers (reuse one array, no per-frame allocation).
-        const k = 0.05 + Math.sin(t / 18) * 0.015;
-        for (let i = 0; i < origins.length; i++) markerList[i].size = k;
-        state.markers = markerList;
-      },
-    });
+          lastFrame = now;
+          if (pointer.current === null && !reduce) phi += 0.0026;
+          state.phi = phi + drag.get();
+          state.theta = 0.28 + Math.sin(t / 240) * 0.04;
+          state.width = width * dpr;
+          state.height = width * dpr;
+          // Pulse the origin markers (reuse one array, no per-frame allocation).
+          const k = 0.05 + Math.sin(t / 18) * 0.015;
+          for (let i = 0; i < origins.length; i++) markerList[i].size = k;
+          state.markers = markerList;
+        },
+      });
+    } catch (err) {
+      console.warn("Globe disabled:", err);
+      window.removeEventListener("resize", onResize);
+      return;
+    }
     const ready = setTimeout(() => canvas.classList.add("ready"), 60);
 
     // Only render while the globe is on screen and the tab is visible.
